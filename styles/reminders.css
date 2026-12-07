@@ -1269,3 +1269,73 @@ body .reminder-row.is-done .reminder-check::before {
   background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%);
   background-color: var(--box-color);
 }
+
+/* ------------------------------------------- forms with the keyboard up -- */
+/* Pop ups are sized to what is actually visible, so the keyboard never hides the Add button. */
+body .sheet-backdrop {
+  inset: 0 0 auto 0;
+  height: var(--app-height, 100dvh);
+}
+
+body .sheet {
+  max-height: min(calc(var(--app-height, 100dvh) - 14px), 760px);
+}
+
+/* The keyboard covers the home indicator, so no safe area padding, and everything is tighter */
+:root[data-keyboard='open'] .sheet {
+  padding-bottom: 0;
+}
+
+:root[data-keyboard='open'] .sheet .sheet-header {
+  padding: 12px 20px 8px;
+}
+
+:root[data-keyboard='open'] .sheet-title {
+  font-size: 1.05rem;
+}
+
+:root[data-keyboard='open'] .sheet-close {
+  width: 32px;
+  height: 32px;
+}
+
+:root[data-keyboard='open'] .sheet .sheet-body {
+  padding-top: 8px;
+}
+
+:root[data-keyboard='open'] .reminder-form {
+  gap: 8px;
+}
+
+:root[data-keyboard='open'] .title-input {
+  min-height: 46px;
+}
+
+:root[data-keyboard='open'] .sheet-footer {
+  bottom: 0;
+  margin-bottom: 0;
+  padding: 8px 20px 10px;
+}
+
+:root[data-keyboard='open'] .pill-button.is-wide {
+  height: 46px;
+}
+
+/* Give the form room to breathe when the keyboard is down */
+.sheet .sheet-body {
+  padding-bottom: 8px;
+}
+
+/* While typing, the form keeps to what is needed: the day chips are enough, so the date box waits */
+:root[data-keyboard='open'] .notes-input {
+  height: 40px;
+  padding: 8px 0;
+}
+
+:root[data-keyboard='open'] .form-extra input[type='date'] {
+  display: none;
+}
+
+:root[data-keyboard='open'] .form-extra {
+  padding-bottom: 8px;
+}
