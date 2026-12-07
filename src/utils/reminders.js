@@ -91,7 +91,7 @@ export function sortReminders(reminders, sort) {
 
 // ------------------------------------------------------------ smart lists --
 /** Does an open reminder belong in this view? Completed ones are handled separately. */
-function belongsInScope(reminder, scope, today) {
+export function belongsInScope(reminder, scope, today) {
   if (reminder.isHeading) return false; // headings only group a list, they are never reminders themselves
   if (isPinnedLater(reminder, today)) return false; // waiting for its day
   if (scope === 'all') return true;

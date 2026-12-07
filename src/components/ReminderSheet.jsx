@@ -48,6 +48,7 @@ export default function ReminderSheet({
   lists,
   headings = [],
   noun = 'Reminder',
+  allTags = [],
   subtasks,
   onSave,
   onDelete,
@@ -280,6 +281,29 @@ export default function ReminderSheet({
               data-vk="lower"
             />
           </label>
+          {/* Tags already used anywhere: tap to add or remove them here */}
+          {allTags.length > 0 && (
+            <div className="tag-picker" role="group" aria-label="Your tags">
+              {allTags.map((tag) => {
+                const isOn = parseTagText(tagText).includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    className={`tag-chip ${isOn ? 'is-active' : ''}`}
+                    aria-pressed={isOn}
+                    onClick={() => {
+                      const current = parseTagText(tagText);
+                      const next = isOn ? current.filter((entry) => entry !== tag) : [...current, tag];
+                      setTagText(next.map((entry) => `#${entry}`).join(' '));
+                    }}
+                  >
+                    #{tag}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <label className="form-row">
             <span className="row-bubble" aria-hidden="true">
               <Icon name="link" />

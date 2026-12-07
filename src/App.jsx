@@ -31,6 +31,7 @@ import {
 import {
   MAX_TITLE_LENGTH,
   buildReminder,
+  belongsInScope,
   buildSections,
   countReminders,
   sortReminders,
@@ -127,6 +128,7 @@ export default function App() {
   const [direction, setDirection] = useState('forward');
   const [homeQuery, setHomeQuery] = useState('');
   const [listQuery, setListQuery] = useState('');
+  const [tagFilter, setTagFilter] = useState([]); // tags picked as a filter on the open list
   const [sheet, setSheet] = useState(null);
   const [menu, setMenu] = useState(null);
   const [toast, setToast] = useState(null);
@@ -191,10 +193,28 @@ export default function App() {
       ? counts[effectiveScope]
       : counts.byList[effectiveScope] ?? 0;
 
-  const visibleReminders = useMemo(
-    () => (listQuery.trim() ? reminders.filter((reminder) => matchesQuery(reminder, listQuery)) : reminders),
-    [reminders, listQuery],
-  );
+  // Every tag used anywhere, most used first, so a tag made in one list can be picked again in any other
+  const allTags = useMemo(() => {
+    const tally = new Map();
+    reminders.forEach((reminder) => !reminder.isHeading && reminder.tags.forEach((tag) => tally.set(tag, (tally.get(tag) ?? 0) + 1)));
+    return [...tally.entries()].sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0])).map(([tag]) => tag);
+  }, [reminders]);
+
+  // The tags that appear in the list being looked at, offered as filters
+  const listTagOptions = useMemo(() => {
+    const today = todayKey();
+    const inList = new Set(reminders.filter((reminder) => !reminder.isHeading && belongsInScope(reminder, effectiveScope, today)).flatMap((reminder) => reminder.tags));
+    return allTags.filter((tag) => inList.has(tag) || tagFilter.includes(tag));
+  }, [reminders, effectiveScope, allTags, tagFilter]);
+
+  const toggleTagFilter = useCallback((tag) => setTagFilter((current) => (current.includes(tag) ? current.filter((entry) => entry !== tag) : [...current, tag])), []);
+
+  const visibleReminders = useMemo(() => {
+    const hasQuery = Boolean(listQuery.trim());
+    if (!hasQuery && tagFilter.length === 0) return reminders;
+    // A reminder shows if it matches the search and carries at least one of the picked tags
+    return reminders.filter((reminder) => (!hasQuery || matchesQuery(reminder, listQuery)) && (tagFilter.length === 0 || reminder.tags.some((tag) => tagFilter.includes(tag))));
+  }, [reminders, listQuery, tagFilter]);
 
   // Headings are stored with the reminders, so they are pulled out once here
   const headings = useMemo(() => reminders.filter((reminder) => reminder.isHeading), [reminders]);
@@ -204,14 +224,14 @@ export default function App() {
       buildSections({
         reminders: visibleReminders,
         headings,
-        isSearching: Boolean(listQuery.trim()),
+        isSearching: Boolean(listQuery.trim()) || tagFilter.length > 0,
         scope: effectiveScope,
         lists,
         sort: prefs.sort,
         showCompleted: prefs.showCrossedOff,
         lingering,
       }),
-    [visibleReminders, headings, listQuery, effectiveScope, lists, prefs.sort, prefs.showCrossedOff, lingering],
+    [visibleReminders, headings, listQuery, tagFilter, effectiveScope, lists, prefs.sort, prefs.showCrossedOff, lingering],
   );
 
   const homeResults = useMemo(
@@ -256,6 +276,7 @@ export default function App() {
     (next) => {
       setScope(next);
       setListQuery('');
+      setTagFilter([]);
       setHomeQuery('');
       if (!isWide) goToList();
     },
@@ -588,6 +609,9 @@ export default function App() {
             isCompletedView={effectiveScope === 'completed'}
             canAdd={effectiveScope !== 'completed'}
             query={listQuery}
+            tagOptions={listTagOptions}
+            activeTags={tagFilter}
+            onToggleTag={toggleTagFilter}
             onQuery={setListQuery}
             prefs={prefs}
             onPref={setPref}
@@ -617,6 +641,7 @@ export default function App() {
           key={sheet.id ?? 'new'}
           reminder={editing}
           defaults={sheet.defaults}
+          allTags={allTags}
           noun={sheet.defaults?.listId && sheet.defaults.listId !== DEFAULT_LIST ? 'Item' : 'Reminder'}
           lists={lists}
           headings={headings}

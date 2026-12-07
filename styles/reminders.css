@@ -1760,3 +1760,39 @@ div.reminder-body {
 :root[data-vk='open'] .pane-bar {
   display: none;
 }
+
+/* ------------------------------------------------ tag filter and picker -- */
+.tag-filter,
+.tag-picker {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  touch-action: pan-x;
+}
+
+.tag-filter {
+  margin: 10px 0 2px;
+}
+
+.tag-filter::-webkit-scrollbar,
+.tag-picker::-webkit-scrollbar {
+  display: none;
+}
+
+.tag-filter .tag-chip,
+.tag-picker .tag-chip {
+  flex: none;
+}
+
+.tag-picker {
+  padding: 4px 4px 8px;
+}
+
+/* An active tag uses the sky gradient like the other buttons */
+body .tag-chip.is-active {
+  background: var(--grad-strong, linear-gradient(180deg, #ffb7d3, #ff8fb8));
+  color: #fff;
+}

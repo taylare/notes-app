@@ -34,6 +34,9 @@ export default function ListPane({
   canAdd,
   query,
   onQuery,
+  tagOptions = [],
+  activeTags = [],
+  onToggleTag,
   prefs,
   onPref,
   canGoBack,
@@ -119,6 +122,17 @@ export default function ListPane({
 
           <SearchField value={query} onChange={onQuery} placeholder={`Search ${noun.toLowerCase()}s`} />
 
+          {/* Tags used in this list, tap to filter. Tags work across every list. */}
+          {tagOptions.length > 0 && (
+            <div className="tag-filter" role="group" aria-label="Filter by tag">
+              {tagOptions.map((tag) => (
+                <button key={tag} type="button" className={`tag-chip ${activeTags.includes(tag) ? 'is-active' : ''}`} aria-pressed={activeTags.includes(tag)} onClick={() => onToggleTag(tag)}>
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
+
           {isEmpty ? (
             <div className="card reminder-card" data-platform>
               {query ? (
@@ -134,7 +148,7 @@ export default function ListPane({
                   </p>
                 </>
               )}
-              {canAdd && !query && <QuickAdd noun={noun} onAdd={(parsed) => onQuickAdd(parsed, null)} />}
+              {canAdd && !query && activeTags.length === 0 && <QuickAdd noun={noun} onAdd={(parsed) => onQuickAdd(parsed, null)} />}
             </div>
           ) : (
             sections.map((section, index) => (
@@ -176,7 +190,7 @@ export default function ListPane({
                     />
                   ))}
                   {/* With headings, every section can take a new reminder under its own heading */}
-                  {canAdd && !query && (hasHeadings ? true : index === lastIndex) && (
+                  {canAdd && !query && activeTags.length === 0 && (hasHeadings ? true : index === lastIndex) && (
                     <QuickAdd noun={noun} onAdd={(parsed) => onQuickAdd(parsed, section.headingId ?? null)} />
                   )}
                 </div>
