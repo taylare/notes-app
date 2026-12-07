@@ -1,0 +1,181 @@
+import { useState } from 'react';
+import Icon from './Icon.jsx';
+import ContextMenu from './ContextMenu.jsx';
+import CritterStage from './CritterStage.jsx';
+import ListSprite from './ListSprite.jsx';
+import QuickAdd from './QuickAdd.jsx';
+import ReminderRow from './ReminderRow.jsx';
+import SearchField from './SearchField.jsx';
+import { Confetti, useCheckBursts } from './CheckFx.jsx';
+import { accentOf } from '../utils/lists.js';
+
+const SORT_LABELS = { created: 'Date created', due: 'Due date', priority: 'Priority', title: 'Title' };
+
+/** How far along a parent reminder's subtasks are, or null when it has none. */
+function progressFor(reminder, allReminders) {
+  const children = allReminders.filter((entry) => entry.parentId === reminder.id);
+  if (children.length === 0) return null;
+  return { done: children.filter((child) => child.completedAt).length, total: children.length };
+}
+
+/**
+ * The reminders in one list (or a smart list), in frosted cards the critters stand on.
+ * The pane plays the check off show itself, because it knows where each circle is.
+ */
+export default function ListPane({
+  title,
+  color,
+  sections,
+  allReminders,
+  lists,
+  totalCount,
+  isSmart,
+  isCompletedView,
+  canAdd,
+  query,
+  onQuery,
+  prefs,
+  onPref,
+  canGoBack,
+  backLabel,
+  onBack,
+  onToggle,
+  onOpen,
+  onMenu,
+  onQuickAdd,
+  onNewReminder,
+  listActions,
+  cast,
+  cheerSignal,
+  confettiKey,
+}) {
+  const [optionsPoint, setOptionsPoint] = useState(null);
+  const { columnRef, fire, layer } = useCheckBursts();
+
+  const openOptions = (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    setOptionsPoint({ x: box.right - 240, y: box.bottom + 6 });
+  };
+
+  const handleToggle = (reminder, checkbox) => {
+    const result = onToggle(reminder);
+    // Unticking is quiet. Only finishing something gets the show.
+    if (result && !result.isUndone) fire(checkbox);
+    return result;
+  };
+
+  const optionItems = [
+    ...(!isSmart
+      ? [{ label: prefs.showCompleted ? 'Hide completed' : 'Show completed', icon: 'check', onSelect: () => onPref('showCompleted', !prefs.showCompleted) }]
+      : []),
+    ...Object.entries(SORT_LABELS).map(([key, label]) => ({
+      label: `Sort by ${label.toLowerCase()}`,
+      icon: prefs.sort === key ? 'check' : undefined,
+      isHidden: isSmart,
+      onSelect: () => onPref('sort', key),
+    })),
+    ...(listActions.length > 0 ? [{ divider: true }, ...listActions] : []),
+  ];
+
+  // Each circle wears the colour of the list the reminder lives in
+  const listOf = (reminder) => lists.find((list) => list.id === reminder.listId);
+  const isEmpty = sections.length === 0;
+  const lastIndex = sections.length - 1;
+
+  return (
+    <section className="pane pane-list">
+      <div className="pane-scroll">
+        <div className="pane-column" ref={columnRef}>
+          <header className="pane-header">
+            {canGoBack ? (
+              <button type="button" className="back-button" onClick={onBack}>
+                <Icon name="back" />
+                <span>{backLabel}</span>
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="header-actions">
+              <button type="button" className="round-button" onClick={openOptions} aria-label="List options" aria-haspopup="menu">
+                <Icon name="more" />
+              </button>
+            </div>
+          </header>
+
+          <div className="list-heading">
+            <ListSprite color={color} />
+            <h1 className="app-title">{title}</h1>
+            <span className="list-count" aria-label={`${totalCount} reminders`}>
+              {totalCount}
+            </span>
+          </div>
+
+          <SearchField value={query} onChange={onQuery} placeholder="Search reminders" />
+
+          {isEmpty ? (
+            <div className="card reminder-card" data-platform>
+              {query ? (
+                <>
+                  <p className="empty-title">Nothing found</p>
+                  <p className="empty-hint">Try another word, or check the spelling.</p>
+                </>
+              ) : (
+                <>
+                  <p className="empty-title">{isCompletedView ? 'Nothing finished yet' : 'All clear'}</p>
+                  <p className="empty-hint">
+                    {isCompletedView ? 'Tick something off and it will wait here.' : canAdd ? 'Add a reminder below.' : 'Nothing here right now.'}
+                  </p>
+                </>
+              )}
+              {canAdd && !query && <QuickAdd onAdd={onQuickAdd} />}
+            </div>
+          ) : (
+            sections.map((section, index) => (
+              <div key={section.key} className="note-group">
+                <div className="card reminder-card" {...(index === 0 ? { 'data-platform': true } : {})}>
+                  {section.label && (
+                    <h2 className="card-title">
+                      {section.label}
+                    </h2>
+                  )}
+                  {section.rows.map(({ reminder, depth }) => (
+                    <ReminderRow
+                      key={reminder.id}
+                      reminder={reminder}
+                      depth={depth}
+                      accent={accentOf(listOf(reminder)?.color ?? color)}
+                      listName={isSmart ? listOf(reminder)?.name : null}
+                      subtaskProgress={depth === 0 ? progressFor(reminder, allReminders) : null}
+                      onToggle={handleToggle}
+                      onOpen={onOpen}
+                      onMenu={onMenu}
+                    />
+                  ))}
+                  {index === lastIndex && canAdd && !query && <QuickAdd onAdd={onQuickAdd} />}
+                </div>
+              </div>
+            ))
+          )}
+
+          {layer}
+          <CritterStage cast={cast} cheerSignal={cheerSignal} />
+        </div>
+      </div>
+
+      {confettiKey > 0 && <Confetti key={confettiKey} />}
+
+      <footer className="pane-bar">
+        <span className="bar-pill count-pill">
+          {totalCount} {totalCount === 1 ? 'Reminder' : 'Reminders'}
+        </span>
+        {!isCompletedView && (
+          <button type="button" className="compose-button" onClick={onNewReminder} aria-label="New reminder with details">
+            <Icon name="plus" />
+          </button>
+        )}
+      </footer>
+
+      {optionsPoint && <ContextMenu x={optionsPoint.x} y={optionsPoint.y} items={optionItems} onClose={() => setOptionsPoint(null)} />}
+    </section>
+  );
+}

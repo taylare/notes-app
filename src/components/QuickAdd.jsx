@@ -1,0 +1,56 @@
+import { useMemo, useState } from 'react';
+import Icon from './Icon.jsx';
+import { formatDue } from '../utils/dates.js';
+import { parseQuickAdd } from '../utils/quickAdd.js';
+import { MAX_TITLE_LENGTH } from '../utils/reminders.js';
+
+/**
+ * The "New Reminder" line at the bottom of a list. Typing "Call mum tomorrow 5pm #family !!"
+ * shows what was understood under the box, and Enter adds it and stays ready for the next one.
+ */
+export default function QuickAdd({ onAdd }) {
+  const [text, setText] = useState('');
+  const parsed = useMemo(() => parseQuickAdd(text), [text]);
+
+  const understood = [
+    parsed.dueDate ? formatDue(parsed.dueDate, parsed.dueTime) : null,
+    parsed.priority ? '!'.repeat(parsed.priority) : null,
+    ...parsed.tags.map((tag) => `#${tag}`),
+  ].filter(Boolean);
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!text.trim()) return;
+    onAdd(parsed);
+    setText('');
+  };
+
+  return (
+    <form className="quick-add" onSubmit={submit}>
+      <span className="quick-add-plus" aria-hidden="true">
+        <Icon name="plus" />
+      </span>
+      <div className="quick-add-field">
+        <input
+          className="quick-add-input"
+          value={text}
+          maxLength={MAX_TITLE_LENGTH}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="New Reminder"
+          aria-label="New reminder"
+          enterKeyHint="done"
+          autoComplete="off"
+        />
+        {understood.length > 0 && (
+          <span className="quick-add-hint" aria-live="polite">
+            {understood.map((item) => (
+              <span key={item} className="reminder-chip">
+                {item}
+              </span>
+            ))}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}

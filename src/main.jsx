@@ -8,8 +8,7 @@ import '../styles/effects.css';
 import '../styles/cards.css';
 import '../styles/stage.css';
 import '../styles/panes.css';
-import '../styles/notes.css';
-import '../styles/editor.css';
+import '../styles/reminders.css';
 import '../styles/sheets.css';
 
 createRoot(document.getElementById('root')).render(

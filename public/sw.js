@@ -1,6 +1,6 @@
 // Offline support. The app has no server, so once the files are cached it works
 // completely offline. Bump CACHE_NAME if the caching rules ever change.
-const CACHE_NAME = 'notes-shell-v1';
+const CACHE_NAME = 'reminders-shell-v1';
 const SHELL_FILES = ['./', './manifest.webmanifest', './favicon.svg', './icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -51,5 +51,17 @@ self.addEventListener('fetch', (event) => {
           return response;
         }),
     ),
+  );
+});
+
+// Tapping an alert brings the app to the front, or opens it if it was closed
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows[0];
+      if (open) return open.focus();
+      return self.clients.openWindow('./');
+    }),
   );
 });

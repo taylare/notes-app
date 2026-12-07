@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react';
 import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
-import { FolderSprite } from './FolderPane.jsx';
+import ListSprite from './ListSprite.jsx';
 import { SKIES } from '../hooks/useSky.js';
-import { DEFAULT_FOLDER, FOLDER_COLORS, SYSTEM_FOLDERS } from '../utils/folders.js';
+import { LIST_COLORS } from '../utils/lists.js';
 
-const MAX_FOLDER_NAME = 40;
+const MAX_LIST_NAME = 40;
 
-/** Make a new folder, or rename and recolour an existing one. */
-export function FolderFormSheet({ folder, onSave, onClose }) {
-  const [name, setName] = useState(folder?.name ?? '');
-  const [color, setColor] = useState(folder?.color ?? FOLDER_COLORS[0].key);
+/** Make a new list, or rename and recolour an existing one. */
+export function ListFormSheet({ list, onSave, onClose }) {
+  const [name, setName] = useState(list?.name ?? '');
+  const [color, setColor] = useState(list?.color ?? LIST_COLORS[0].key);
   const canSave = name.trim().length > 0;
 
   const submit = (event) => {
@@ -21,20 +21,20 @@ export function FolderFormSheet({ folder, onSave, onClose }) {
   };
 
   return (
-    <Sheet title={folder ? 'Edit folder' : 'New folder'} onClose={onClose} size="small">
+    <Sheet title={list ? 'Edit list' : 'New list'} onClose={onClose} size="small">
       <form onSubmit={submit}>
         <input
           className="text-field"
           value={name}
-          maxLength={MAX_FOLDER_NAME}
+          maxLength={MAX_LIST_NAME}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Folder name"
-          aria-label="Folder name"
+          placeholder="List name"
+          aria-label="List name"
           enterKeyHint="done"
         />
         <p className="format-label">Sprite colour</p>
         <div className="color-choices" role="radiogroup" aria-label="Sprite colour">
-          {FOLDER_COLORS.map((choice) => (
+          {LIST_COLORS.map((choice) => (
             <button
               key={choice.key}
               type="button"
@@ -44,7 +44,7 @@ export function FolderFormSheet({ folder, onSave, onClose }) {
               className={`color-choice ${color === choice.key ? 'is-on' : ''}`}
               onClick={() => setColor(choice.key)}
             >
-              <FolderSprite color={choice.key} />
+              <ListSprite color={choice.key} />
             </button>
           ))}
         </div>
@@ -53,7 +53,7 @@ export function FolderFormSheet({ folder, onSave, onClose }) {
             Cancel
           </button>
           <button type="submit" className="pill-button is-primary" disabled={!canSave}>
-            {folder ? 'Save' : 'Create'}
+            {list ? 'Save' : 'Create'}
           </button>
         </div>
       </form>
@@ -61,26 +61,24 @@ export function FolderFormSheet({ folder, onSave, onClose }) {
   );
 }
 
-/** Pick which folder the note (or notes) should move to. */
-export function MoveSheet({ folders, currentFolderId, onPick, onClose }) {
-  const choices = [SYSTEM_FOLDERS[DEFAULT_FOLDER], ...folders];
-
+/** Pick which list a reminder should move to. */
+export function ListPickSheet({ lists, currentListId, onPick, onClose }) {
   return (
-    <Sheet title="Move to folder" onClose={onClose} size="small">
+    <Sheet title="Move to list" onClose={onClose} size="small">
       <div className="sheet-list">
-        {choices.map((folder) => (
+        {lists.map((list) => (
           <button
-            key={folder.id}
+            key={list.id}
             type="button"
-            className={`sheet-row ${folder.id === currentFolderId ? 'is-on' : ''}`}
+            className={`sheet-row ${list.id === currentListId ? 'is-on' : ''}`}
             onClick={() => {
-              onPick(folder.id);
+              onPick(list.id);
               onClose();
             }}
           >
-            <FolderSprite color={folder.color} />
-            <span className="sheet-row-label">{folder.name}</span>
-            {folder.id === currentFolderId && <Icon name="check" />}
+            <ListSprite color={list.color} />
+            <span className="sheet-row-label">{list.name}</span>
+            {list.id === currentListId && <Icon name="check" />}
           </button>
         ))}
       </div>
@@ -122,8 +120,8 @@ function Switch({ label, hint, isOn, onChange }) {
   );
 }
 
-/** Looks, sorting, behaviour and backup. */
-export function SettingsSheet({ prefs, onPref, onExport, onImport, saveFailed, onClose }) {
+/** Looks, sorting, alerts, behaviour and backup. */
+export function SettingsSheet({ prefs, onPref, alertsHint, onAlertsChange, onExport, onImport, saveFailed, onClose }) {
   const fileInputRef = useRef(null);
 
   return (
@@ -147,33 +145,24 @@ export function SettingsSheet({ prefs, onPref, onExport, onImport, saveFailed, o
       </div>
 
       <Segmented
-        label="Sort notes by"
+        label="Sort lists by"
         value={prefs.sort}
         onChange={(value) => onPref('sort', value)}
         options={[
-          { value: 'edited', label: 'Edited' },
-          { value: 'created', label: 'Created' },
+          { value: 'created', label: 'Added' },
+          { value: 'due', label: 'Due' },
+          { value: 'priority', label: 'Priority' },
           { value: 'title', label: 'Title' },
-        ]}
-      />
-
-      <Segmented
-        label="New notes start with"
-        value={prefs.startStyle}
-        onChange={(value) => onPref('startStyle', value)}
-        options={[
-          { value: 'title', label: 'Title' },
-          { value: 'heading', label: 'Heading' },
-          { value: 'body', label: 'Body' },
         ]}
       />
 
       <Switch
-        label="Move ticked items to the bottom"
-        hint="Checked items hop down to the end of their checklist."
-        isOn={prefs.sortChecked}
-        onChange={(value) => onPref('sortChecked', value)}
+        label="Show completed"
+        hint="Finished reminders stay at the bottom of their list."
+        isOn={prefs.showCompleted}
+        onChange={(value) => onPref('showCompleted', value)}
       />
+      <Switch label="Alerts" hint={alertsHint} isOn={prefs.alerts} onChange={onAlertsChange} />
       <Switch
         label="Critters"
         hint="Sylvie, China and the sprites keep you company."
@@ -183,8 +172,8 @@ export function SettingsSheet({ prefs, onPref, onExport, onImport, saveFailed, o
 
       <div className="setting">
         <p className="setting-label">Backup</p>
-        <p className="setting-hint">Your notes live in this browser only. Save a copy now and then.</p>
-        {saveFailed && <p className="setting-warning">This browser would not save your notes. Download a backup so nothing gets lost.</p>}
+        <p className="setting-hint">Your reminders live in this browser only. Save a copy now and then.</p>
+        {saveFailed && <p className="setting-warning">This browser would not save your reminders. Download a backup so nothing gets lost.</p>}
         <div className="sheet-actions left">
           <button type="button" className="pill-button" onClick={onExport}>
             <Icon name="download" /> Save backup

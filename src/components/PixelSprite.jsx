@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { buildCritter, CANVAS } from './sprites.js';
+import JellySprite from './JellySprite.jsx';
 
 /**
  * Turns one layer into crisp SVG rectangles. Horizontal runs of the same colour
@@ -37,6 +38,15 @@ function layerToRects(layer) {
  * can animate them by whole pixels like sprite frames.
  */
 export default function PixelSprite({ creature, colorway, eyes, accessories = [], tint, label }) {
+  // Sprites are drawn like the one in Jelly Jump. Hooks must run in the same order every render, so the
+  // pixel drawing below lives in its own component and only cats use it.
+  if (creature === 'sprite') {
+    return <JellySprite colorway={colorway} eyes={eyes} accessories={accessories} tint={tint} label={label} />;
+  }
+  return <PixelCritter creature={creature} colorway={colorway} eyes={eyes} accessories={accessories} tint={tint} label={label} />;
+}
+
+function PixelCritter({ creature, colorway, eyes, accessories = [], tint, label }) {
   const accessoriesKey = accessories.join(',');
 
   const groups = useMemo(() => {

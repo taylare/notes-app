@@ -1,15 +1,14 @@
 import { useCallback, useState } from 'react';
 import { readStored, writeStored } from '../utils/storage.js';
 
-const STORAGE_KEY = 'notes:prefs';
+const STORAGE_KEY = 'reminders:prefs';
 
 const DEFAULT_PREFS = {
   sky: 'auto', // auto follows the clock, or pick one of SKIES
-  sort: 'edited', // edited | created | title
-  startStyle: 'title', // what a new note's first line looks like
-  sortChecked: false, // move ticked items to the bottom of their list
+  sort: 'created', // created | due | priority | title
+  showCompleted: false, // whether finished reminders stay at the bottom of a list
   critters: true,
-  view: 'list', // list | gallery
+  alerts: false, // ping at the due time while the app is open
 };
 
 /** Settings that stick between visits. Each change is saved straight away. */

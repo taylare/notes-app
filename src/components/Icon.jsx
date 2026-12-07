@@ -200,6 +200,39 @@ const PATHS = {
   up: <path d="m6 14.5 6-6 6 6" />,
   down: <path d="m6 9.5 6 6 6-6" />,
   check: <path d="m5.5 12.5 4.2 4.2L18.5 7.6" />,
+  flag: <path d="M6 20.5V4M6 5h11.5l-2.8 3.7 2.8 3.8H6" />,
+  calendar: (
+    <>
+      <rect x="4.5" y="6" width="15" height="13.5" rx="3" />
+      <path d="M8.5 4v3.5M15.5 4v3.5M4.5 10.5h15" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </>
+  ),
+  repeat: (
+    <>
+      <path d="M17 4.5 19.5 7 17 9.5" />
+      <path d="M4.5 11v-1A3 3 0 0 1 7.5 7h12" />
+      <path d="M7 19.5 4.5 17 7 14.5" />
+      <path d="M19.5 13v1a3 3 0 0 1-3 3h-12" />
+    </>
+  ),
+  subtask: (
+    <>
+      <path d="M6 4v9a3 3 0 0 0 3 3h9" />
+      <path d="m14.5 12.5 3.5 3.5-3.5 3.5" />
+    </>
+  ),
+  listPlus: (
+    <>
+      <path d="M4 7h10M4 12h7M4 17h6" />
+      <path d="M17 13v7M13.5 16.5h7" />
+    </>
+  ),
 };
 
 export default function Icon({ name, className = '' }) {

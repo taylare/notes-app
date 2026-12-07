@@ -5,7 +5,7 @@ import { DANCER_COLORWAYS } from './critterCasts.js';
 const FADE_OUT_MS = 450; // must match the opacity transition in stage.css
 
 /**
- * Full screen loading page: a row of sprites hopping and dancing above the words "opening notes".
+ * Full screen loading page: a row of sprites hopping and dancing above the words "opening reminders".
  * Each sprite is drawn twice, arms down and arms up, and the CSS flips between the two to make it dance.
  * When isVisible turns false the screen fades out and then removes itself.
  */
@@ -41,7 +41,7 @@ export default function LoadingScreen({ isVisible }) {
         ))}
       </div>
 
-      <p className="loading-text">opening notes</p>
+      <p className="loading-text">opening reminders</p>
     </div>
   );
 }

@@ -1,0 +1,130 @@
+import { useEffect, useRef, useState } from 'react';
+import Icon from './Icon.jsx';
+import { formatDue, isOverdue } from '../utils/dates.js';
+import { accentOf } from '../utils/lists.js';
+
+const CHECK_SHOW_MS = 1000;
+const UNCHECK_SHOW_MS = 500;
+const LONG_PRESS_MS = 520;
+
+/** Only the first line of the notes shows under the title. */
+const firstLine = (text) => text.split('\n').find((line) => line.trim()) ?? '';
+
+/**
+ * One reminder: a pastel circle to tick, the title, a line of notes, and small chips for the
+ * date, repeat, flag, tags and subtasks. Tapping the words opens the details.
+ */
+export default function ReminderRow({
+  reminder,
+  depth = 0,
+  accent,
+  listName,
+  subtaskProgress,
+  isActive,
+  onToggle,
+  onOpen,
+  onMenu,
+}) {
+  const [show, setShow] = useState(null); // 'checked' or 'unchecked' while an animation plays
+  const longPressRef = useRef(0);
+  const showTimerRef = useRef(0);
+
+  useEffect(() => () => {
+    clearTimeout(longPressRef.current);
+    clearTimeout(showTimerRef.current);
+  }, []);
+
+  const isDone = Boolean(reminder.completedAt) || show === 'checked';
+  const overdue = isOverdue(reminder);
+
+  const handleToggle = (event) => {
+    const result = onToggle(reminder, event.currentTarget.parentElement);
+    if (!result) return;
+    // A repeating reminder never becomes "done", but it still gets its moment
+    const nextShow = result.isUndone ? 'unchecked' : 'checked';
+    setShow(nextShow);
+    clearTimeout(showTimerRef.current);
+    showTimerRef.current = setTimeout(() => setShow(null), nextShow === 'checked' ? CHECK_SHOW_MS : UNCHECK_SHOW_MS);
+  };
+
+  // Right click or a long press opens the menu, like holding a reminder in Apple Reminders
+  const openMenuAt = (x, y) => onMenu(reminder, x, y);
+  const startLongPress = (event) => {
+    const { clientX, clientY } = event;
+    clearTimeout(longPressRef.current);
+    longPressRef.current = setTimeout(() => openMenuAt(clientX, clientY), LONG_PRESS_MS);
+  };
+  const cancelLongPress = () => clearTimeout(longPressRef.current);
+
+  const notes = firstLine(reminder.notes);
+  const classes = [
+    'reminder-row',
+    depth > 0 ? 'is-subtask' : '',
+    isDone ? 'is-done' : '',
+    show === 'checked' ? 'just-checked' : '',
+    show === 'unchecked' ? 'just-unchecked' : '',
+    isActive ? 'is-active' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div
+      className={classes}
+      style={{ '--box-color': accent ?? accentOf('spritePink') }}
+      data-reminder-id={reminder.id}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openMenuAt(event.clientX, event.clientY);
+      }}
+      onPointerDown={startLongPress}
+      onPointerUp={cancelLongPress}
+      onPointerLeave={cancelLongPress}
+      onPointerCancel={cancelLongPress}
+      onPointerMove={cancelLongPress}
+    >
+      <label className="reminder-check">
+        <input
+          type="checkbox"
+          checked={isDone}
+          onChange={handleToggle}
+          aria-label={`${isDone ? 'Mark not done' : 'Mark done'}: ${reminder.title}`}
+        />
+      </label>
+
+      <button type="button" className="reminder-body" onClick={() => onOpen(reminder)}>
+        <span className="reminder-title">
+          {reminder.priority > 0 && <span className="reminder-priority">{'!'.repeat(reminder.priority)} </span>}
+          {reminder.title}
+        </span>
+        {notes && <span className="reminder-notes">{notes}</span>}
+
+        <span className="reminder-chips">
+          {reminder.dueDate && (
+            <span className={`reminder-chip ${overdue ? 'is-overdue' : ''}`}>
+              {formatDue(reminder.dueDate, reminder.dueTime)}
+              {reminder.repeat !== 'none' && <Icon name="repeat" />}
+            </span>
+          )}
+          {reminder.flagged && (
+            <span className="reminder-chip is-flag" aria-label="Flagged">
+              <Icon name="flag" />
+            </span>
+          )}
+          {subtaskProgress && (
+            <span className="reminder-chip is-progress">
+              <Icon name="subtask" />
+              {subtaskProgress.done}/{subtaskProgress.total}
+            </span>
+          )}
+          {reminder.tags.map((tag) => (
+            <span key={tag} className="reminder-chip is-tag">
+              #{tag}
+            </span>
+          ))}
+          {listName && <span className="reminder-chip is-list">{listName}</span>}
+        </span>
+      </button>
+    </div>
+  );
+}

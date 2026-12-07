@@ -129,7 +129,7 @@ button:disabled {
 }
 
 /* ------------------------------------------------------------------ */
-/* App shell: three panes side by side on wide screens, one at a time   */
+/* App shell: two panes side by side on wide screens, one at a time    */
 /* on a phone                                                          */
 /* ------------------------------------------------------------------ */
 .app {
@@ -221,22 +221,20 @@ button:disabled {
 }
 
 @media (min-width: 900px) {
-  .pane-folders {
-    flex: 0 0 290px;
+  .pane-home {
+    flex: 0 0 340px;
     background: rgba(255, 255, 255, 0.3);
     box-shadow: inset -1.5px 0 0 rgba(255, 255, 255, 0.7);
   }
   .pane-list {
-    flex: 0 0 360px;
+    flex: 1 1 auto;
     background: rgba(255, 255, 255, 0.16);
-    box-shadow: inset -1.5px 0 0 rgba(255, 255, 255, 0.7);
   }
-  .pane-folders .pane-column,
-  .pane-list .pane-column {
+  .pane-home .pane-column {
     max-width: none;
   }
-  .pane-editor .pane-column {
-    max-width: 820px;
+  .pane-list .pane-column {
+    max-width: 760px;
     padding-left: 32px;
     padding-right: 32px;
   }

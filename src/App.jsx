@@ -1,45 +1,64 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import useNotesStore from './hooks/useNotesStore.js';
+import useRemindersStore from './hooks/useRemindersStore.js';
 import usePrefs from './hooks/usePrefs.js';
 import useSky from './hooks/useSky.js';
 import { useIsWide, useVisibleHeight } from './hooks/useViewport.js';
 import Backdrop from './components/Backdrop.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
-import FolderPane from './components/FolderPane.jsx';
-import NoteListPane from './components/NoteListPane.jsx';
-import NoteEditor from './components/NoteEditor.jsx';
-import EmptyEditor from './components/EmptyEditor.jsx';
+import HomePane from './components/HomePane.jsx';
+import ListPane from './components/ListPane.jsx';
+import ReminderSheet from './components/ReminderSheet.jsx';
 import ContextMenu from './components/ContextMenu.jsx';
 import Toast from './components/Toast.jsx';
 import { ConfirmSheet } from './components/Sheet.jsx';
-import { FolderFormSheet, MoveSheet, SettingsSheet } from './components/AppSheets.jsx';
-import { CASTS, SOLO_CASTS } from './components/critterCasts.js';
-import { groupNotes, sortNotes } from './utils/dates.js';
-import { downloadText } from './utils/markdown.js';
-import { describeNote } from './utils/noteText.js';
+import { ListFormSheet, ListPickSheet, SettingsSheet } from './components/AppSheets.jsx';
+import { CASTS } from './components/critterCasts.js';
+import { REPEATS, addDays, dueMoment, formatDue, repeatLabel, todayKey } from './utils/dates.js';
+import { buzz } from './utils/ids.js';
+import { downloadText } from './utils/download.js';
 import {
-  ALL_NOTES,
-  DEFAULT_FOLDER,
-  FOLDER_COLORS,
-  RECENTLY_DELETED,
-  SYSTEM_FOLDERS,
+  BUILT_IN_LIST,
+  DEFAULT_LIST,
+  LIST_COLORS,
+  SMART_LISTS,
+  isSmartScope,
   isTagScope,
   tagOf,
-} from './utils/folders.js';
+} from './utils/lists.js';
+import {
+  MAX_TITLE_LENGTH,
+  buildReminder,
+  buildSections,
+  countReminders,
+  sortReminders,
+  wouldFinishScope,
+} from './utils/reminders.js';
+import {
+  canNotify,
+  notificationPermission,
+  requestNotificationPermission,
+  setBadge,
+  showNotification,
+} from './utils/alerts.js';
 
 // The dancing loading screen shows every time the app opens
 const MIN_LOADING_SCREEN_MS = 1200;
 const TOAST_MS = 2600;
 const MAX_SEARCH_RESULTS = 200;
+const LINGER_MS = 1500; // a ticked reminder stays put this long so its animation can finish
+const CONFETTI_MS = 3600;
+const ALERT_CHECK_MS = 15 * 1000;
+const ALERT_WINDOW_MS = 60 * 60 * 1000; // alerts older than this are stale and skipped
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_KEY = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// On a phone only one screen shows at a time, in this order
-const SCREEN_ORDER = { folders: 0, list: 1, editor: 2 };
-const PARENT_SCREEN = { editor: 'list', list: 'folders', folders: 'folders' };
+// On a phone only one screen shows at a time
+const SCREEN_ORDER = { home: 0, list: 1 };
 
-function matchesQuery(note, query) {
+function matchesQuery(reminder, query) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const haystack = `${note.meta.title}\n${note.meta.text}\n${note.meta.tags.map((tag) => `#${tag}`).join(' ')}`.toLowerCase();
+  const haystack = `${reminder.title}\n${reminder.notes}\n${reminder.tags.map((tag) => `#${tag}`).join(' ')}`.toLowerCase();
   return words.every((word) => haystack.includes(word));
 }
 
@@ -50,65 +69,78 @@ function sleepyCast(cast) {
   );
 }
 
-/** A backup file is untrusted, so each note is rebuilt with only the fields the app understands. */
+/** A backup file is untrusted, so everything is rebuilt with only the fields the app understands. */
 function readBackup(text) {
   const data = JSON.parse(text);
-  if (data?.app !== 'cute-notes' || !Array.isArray(data.notes)) throw new Error('Not a notes backup');
+  if (data?.app !== 'cute-reminders' || !Array.isArray(data.reminders)) throw new Error('Not a reminders backup');
 
-  const colorKeys = FOLDER_COLORS.map((color) => color.key);
-  const folders = (data.folders ?? [])
-    .filter((folder) => typeof folder?.id === 'string' && typeof folder?.name === 'string')
-    .map((folder) => ({
-      id: folder.id,
-      name: folder.name.slice(0, 40),
-      color: colorKeys.includes(folder.color) ? folder.color : colorKeys[0],
-      createdAt: Number(folder.createdAt) || Date.now(),
+  const colorKeys = LIST_COLORS.map((color) => color.key);
+  const lists = (data.lists ?? [])
+    .filter((list) => typeof list?.id === 'string' && typeof list?.name === 'string')
+    .map((list) => ({
+      id: list.id,
+      name: list.name.slice(0, 40),
+      color: colorKeys.includes(list.color) ? list.color : colorKeys[0],
+      createdAt: Number(list.createdAt) || Date.now(),
     }));
-  const folderIds = new Set([DEFAULT_FOLDER, ...folders.map((folder) => folder.id)]);
+  const listIds = new Set([DEFAULT_LIST, ...lists.map((list) => list.id)]);
+  const repeatValues = REPEATS.map((entry) => entry.value);
 
-  const notes = data.notes
-    .filter((note) => typeof note?.id === 'string' && note.content?.type === 'doc')
-    .map((note) => ({
-      id: note.id,
-      folderId: folderIds.has(note.folderId) ? note.folderId : DEFAULT_FOLDER,
-      content: note.content,
-      meta: describeNote(note.content),
-      pinned: Boolean(note.pinned),
-      createdAt: Number(note.createdAt) || Date.now(),
-      updatedAt: Number(note.updatedAt) || Date.now(),
-      deletedAt: note.deletedAt ? Number(note.deletedAt) : null,
-      previousFolderId: note.previousFolderId ?? null,
-    }));
+  const reminders = data.reminders
+    .filter((reminder) => typeof reminder?.id === 'string' && typeof reminder?.title === 'string')
+    .map((reminder) => {
+      const dueDate = DATE_KEY.test(reminder.dueDate) ? reminder.dueDate : null;
+      return {
+        ...buildReminder(),
+        id: reminder.id,
+        listId: listIds.has(reminder.listId) ? reminder.listId : DEFAULT_LIST,
+        parentId: typeof reminder.parentId === 'string' ? reminder.parentId : null,
+        title: reminder.title.slice(0, MAX_TITLE_LENGTH),
+        notes: String(reminder.notes ?? '').slice(0, 5000),
+        url: String(reminder.url ?? '').slice(0, 500),
+        dueDate,
+        dueTime: dueDate && TIME_KEY.test(reminder.dueTime) ? reminder.dueTime : null,
+        repeat: dueDate && repeatValues.includes(reminder.repeat) ? reminder.repeat : 'none',
+        flagged: Boolean(reminder.flagged),
+        priority: [0, 1, 2, 3].includes(Number(reminder.priority)) ? Number(reminder.priority) : 0,
+        tags: Array.isArray(reminder.tags) ? reminder.tags.filter((tag) => typeof tag === 'string').map((tag) => tag.slice(0, 40)) : [],
+        completedAt: reminder.completedAt ? Number(reminder.completedAt) : null,
+        createdAt: Number(reminder.createdAt) || Date.now(),
+        updatedAt: Number(reminder.updatedAt) || Date.now(),
+      };
+    });
 
-  return { notes, folders };
+  return { reminders, lists };
 }
 
 export default function App() {
-  const store = useNotesStore();
-  const { notes, folders, isLoaded, actions } = store;
+  const store = useRemindersStore();
+  const { reminders, isLoaded, actions } = store;
   const [prefs, setPref] = usePrefs();
   const scene = useSky(prefs.sky);
   const isWide = useIsWide();
   const isKeyboardOpen = useVisibleHeight();
 
-  const [scope, setScope] = useState(ALL_NOTES);
-  const [noteId, setNoteId] = useState(null);
-  const [screen, setScreen] = useState('folders');
+  const [scope, setScope] = useState('today');
+  const [screen, setScreen] = useState('home');
   const [direction, setDirection] = useState('forward');
-  const [folderQuery, setFolderQuery] = useState('');
+  const [homeQuery, setHomeQuery] = useState('');
   const [listQuery, setListQuery] = useState('');
   const [sheet, setSheet] = useState(null);
   const [menu, setMenu] = useState(null);
   const [toast, setToast] = useState(null);
   const [cheerSignal, setCheerSignal] = useState(0);
-  const [findFor, setFindFor] = useState(null);
+  const [confettiKey, setConfettiKey] = useState(0);
+  const [lingering, setLingering] = useState(() => new Set());
   const [hasWaitedForLoading, setHasWaitedForLoading] = useState(false);
 
-  // Callbacks read the newest notes without needing to be rebuilt every keystroke
-  const notesRef = useRef(notes);
-  notesRef.current = notes;
+  // Callbacks read the newest data without being rebuilt on every change
+  const remindersRef = useRef(reminders);
+  remindersRef.current = reminders;
   const screenRef = useRef(screen);
   screenRef.current = screen;
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
 
   // ------------------------------------------------------------ loading --
   useEffect(() => {
@@ -127,74 +159,70 @@ export default function App() {
   }, [toast]);
 
   // -------------------------------------------------------- derived data --
-  const liveNotes = useMemo(() => notes.filter((note) => !note.deletedAt), [notes]);
-  const deletedNotes = useMemo(() => notes.filter((note) => note.deletedAt), [notes]);
+  const lists = useMemo(() => [BUILT_IN_LIST, ...store.lists], [store.lists]);
+  const counts = useMemo(() => countReminders(reminders), [reminders]);
 
-  const counts = useMemo(() => {
-    const result = { [ALL_NOTES]: liveNotes.length, [RECENTLY_DELETED]: deletedNotes.length, [DEFAULT_FOLDER]: 0 };
-    liveNotes.forEach((note) => {
-      result[note.folderId] = (result[note.folderId] ?? 0) + 1;
-    });
-    return result;
-  }, [liveNotes, deletedNotes]);
-
-  const tags = useMemo(() => {
-    const tally = new Map();
-    liveNotes.forEach((note) => note.meta.tags.forEach((tag) => tally.set(tag, (tally.get(tag) ?? 0) + 1)));
-    return [...tally.entries()].sort(([first], [second]) => first.localeCompare(second)).map(([tag, count]) => ({ tag, count }));
-  }, [liveNotes]);
-
-  // A folder that was deleted, or a tag nothing uses any more, falls back to All Notes
-  const effectiveScope = useMemo(() => {
-    if (scope === ALL_NOTES || scope === DEFAULT_FOLDER || scope === RECENTLY_DELETED) return scope;
-    if (isTagScope(scope)) return tags.some((entry) => entry.tag === tagOf(scope)) ? scope : ALL_NOTES;
-    return folders.some((folder) => folder.id === scope) ? scope : ALL_NOTES;
-  }, [scope, tags, folders]);
-
-  const scopeTitle = isTagScope(effectiveScope)
-    ? `#${tagOf(effectiveScope)}`
-    : SYSTEM_FOLDERS[effectiveScope]?.name ?? folders.find((folder) => folder.id === effectiveScope)?.name ?? 'Notes';
-
-  const scopedNotes = useMemo(() => {
-    if (effectiveScope === RECENTLY_DELETED) return deletedNotes;
-    if (effectiveScope === ALL_NOTES) return liveNotes;
-    if (isTagScope(effectiveScope)) return liveNotes.filter((note) => note.meta.tags.includes(tagOf(effectiveScope)));
-    return liveNotes.filter((note) => note.folderId === effectiveScope);
-  }, [effectiveScope, liveNotes, deletedNotes]);
-
-  const listNotes = useMemo(
-    () => (listQuery.trim() ? scopedNotes.filter((note) => matchesQuery(note, listQuery)) : scopedNotes),
-    [scopedNotes, listQuery],
-  );
-
-  // The same order the list shows, so "the first note" means the one at the top
-  const orderedNotes = useMemo(
-    () => groupNotes(sortNotes(listNotes, prefs.sort), prefs.sort).flatMap((group) => group.notes),
-    [listNotes, prefs.sort],
-  );
-
-  const folderResults = useMemo(
+  const tags = useMemo(
     () =>
-      sortNotes(
-        liveNotes.filter((note) => matchesQuery(note, folderQuery)),
-        'edited',
-      ).slice(0, MAX_SEARCH_RESULTS),
-    [liveNotes, folderQuery],
+      Object.entries(counts.byTag)
+        .sort(([first], [second]) => first.localeCompare(second))
+        .map(([tag, count]) => ({ tag, count })),
+    [counts],
   );
 
-  const folderNameOf = useCallback(
-    (note) => folders.find((folder) => folder.id === note.folderId)?.name ?? SYSTEM_FOLDERS[DEFAULT_FOLDER].name,
-    [folders],
+  // A list that was deleted, or a tag nothing uses any more, falls back to Today
+  const effectiveScope = useMemo(() => {
+    if (isSmartScope(scope)) return scope;
+    if (isTagScope(scope)) return counts.byTag[tagOf(scope)] ? scope : 'today';
+    return lists.some((list) => list.id === scope) ? scope : 'today';
+  }, [scope, counts, lists]);
+
+  const scopeInfo = useMemo(() => {
+    if (isSmartScope(effectiveScope)) return SMART_LISTS[effectiveScope];
+    if (isTagScope(effectiveScope)) return { name: `#${tagOf(effectiveScope)}`, color: 'spriteAqua', isSmart: true };
+    return lists.find((list) => list.id === effectiveScope);
+  }, [effectiveScope, lists]);
+  const isSmartView = isSmartScope(effectiveScope) || isTagScope(effectiveScope);
+
+  const totalCount = isTagScope(effectiveScope)
+    ? counts.byTag[tagOf(effectiveScope)] ?? 0
+    : isSmartScope(effectiveScope)
+      ? counts[effectiveScope]
+      : counts.byList[effectiveScope] ?? 0;
+
+  const visibleReminders = useMemo(
+    () => (listQuery.trim() ? reminders.filter((reminder) => matchesQuery(reminder, listQuery)) : reminders),
+    [reminders, listQuery],
   );
 
-  const activeNote = useMemo(() => notes.find((note) => note.id === noteId) ?? null, [notes, noteId]);
+  const sections = useMemo(
+    () =>
+      buildSections({
+        reminders: visibleReminders,
+        scope: effectiveScope,
+        lists,
+        sort: prefs.sort,
+        showCompleted: prefs.showCompleted,
+        lingering,
+      }),
+    [visibleReminders, effectiveScope, lists, prefs.sort, prefs.showCompleted, lingering],
+  );
+
+  const homeResults = useMemo(
+    () => sortReminders(reminders.filter((reminder) => matchesQuery(reminder, homeQuery)), 'due').slice(0, MAX_SEARCH_RESULTS),
+    [reminders, homeQuery],
+  );
+
+  const listOf = useCallback((reminder) => lists.find((list) => list.id === reminder.listId), [lists]);
+  const listNameOf = useCallback((reminder) => listOf(reminder)?.name ?? BUILT_IN_LIST.name, [listOf]);
+  const listColorOf = useCallback((reminder) => listOf(reminder)?.color ?? BUILT_IN_LIST.color, [listOf]);
 
   // -------------------------------------------------------- navigation --
   // On a phone the back button and swipe go through the browser history, so they behave as expected
   useEffect(() => {
-    window.history.replaceState({ screen: 'folders', depth: 0 }, '');
+    window.history.replaceState({ screen: 'home', depth: 0 }, '');
     const handlePop = (event) => {
-      const next = event.state?.screen ?? 'folders';
+      const next = event.state?.screen ?? 'home';
       setDirection(SCREEN_ORDER[next] >= SCREEN_ORDER[screenRef.current] ? 'forward' : 'back');
       setScreen(next);
     };
@@ -202,11 +230,11 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
-  const goTo = useCallback((next) => {
+  const goToList = useCallback(() => {
     const depth = (window.history.state?.depth ?? 0) + 1;
-    window.history.pushState({ screen: next, depth }, '');
+    window.history.pushState({ screen: 'list', depth }, '');
     setDirection('forward');
-    setScreen(next);
+    setScreen('list');
   }, []);
 
   const goBack = useCallback(() => {
@@ -215,315 +243,369 @@ export default function App() {
       return;
     }
     setDirection('back');
-    setScreen(PARENT_SCREEN[screenRef.current]);
+    setScreen('home');
   }, []);
 
-  // Apple Notes throws away a note you opened and left empty
-  const discardIfEmpty = useCallback(
-    (id) => {
-      const note = notesRef.current.find((entry) => entry.id === id);
-      if (note && !note.deletedAt && note.meta.isEmpty) actions.deleteForever([id]);
+  const selectScope = useCallback(
+    (next) => {
+      setScope(next);
+      setListQuery('');
+      setHomeQuery('');
+      if (!isWide) goToList();
+    },
+    [isWide, goToList],
+  );
+
+  // ----------------------------------------------------- reminder actions --
+  /** Where a new reminder starts out: the open list, due today in Today, flagged in Flagged. */
+  const defaultsForScope = useCallback(() => {
+    const isRegular = !isSmartScope(effectiveScope) && !isTagScope(effectiveScope);
+    return {
+      listId: isRegular ? effectiveScope : DEFAULT_LIST,
+      dueDate: effectiveScope === 'today' || effectiveScope === 'scheduled' ? todayKey() : null,
+      flagged: effectiveScope === 'flagged',
+      tags: isTagScope(effectiveScope) ? [tagOf(effectiveScope)] : [],
+    };
+  }, [effectiveScope]);
+
+  const quickAdd = useCallback(
+    (parsed) => {
+      const defaults = defaultsForScope();
+      actions.addReminder({
+        title: parsed.title,
+        listId: defaults.listId,
+        // What was typed wins over what the open list would have chosen
+        dueDate: parsed.dueDate ?? defaults.dueDate,
+        dueTime: parsed.dueDate ? parsed.dueTime : null,
+        priority: parsed.priority,
+        flagged: defaults.flagged,
+        tags: [...new Set([...defaults.tags, ...parsed.tags])],
+      });
+    },
+    [actions, defaultsForScope],
+  );
+
+  const clearLingerSoon = useCallback((id) => {
+    setTimeout(
+      () =>
+        setLingering((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        }),
+      LINGER_MS,
+    );
+  }, []);
+
+  const handleToggle = useCallback(
+    (reminder) => {
+      // Decided before the tick lands, while the list still looks the way it did
+      const isOnScreen = isWide || screenRef.current === 'list';
+      const finishesList = isOnScreen && !reminder.completedAt && wouldFinishScope(remindersRef.current, effectiveScope, reminder.id);
+
+      const result = actions.toggleComplete(reminder.id);
+      if (!result) return null;
+
+      if (result.isNowDone || result.nextDate) {
+        buzz();
+        setCheerSignal((signal) => signal + 1);
+      }
+      if (result.isNowDone) {
+        // Stay in place for a moment so the check off show can finish
+        setLingering((current) => new Set(current).add(reminder.id));
+        clearLingerSoon(reminder.id);
+      }
+      if (result.nextDate) {
+        showToast(`${repeatLabel(reminder.repeat)}. Next: ${formatDue(result.nextDate, reminder.dueTime)}`);
+      }
+      if (finishesList && result.isNowDone) {
+        setConfettiKey((key) => key + 1);
+        showToast(effectiveScope === 'today' ? 'All done for today! ✨' : 'All done! You did it ✨');
+        setTimeout(() => setConfettiKey(0), CONFETTI_MS);
+      }
+      return result;
+    },
+    [actions, effectiveScope, isWide, clearLingerSoon, showToast],
+  );
+
+  const deleteReminder = useCallback(
+    (reminder) => {
+      actions.removeReminders([reminder.id]);
+      showToast('Reminder deleted');
+    },
+    [actions, showToast],
+  );
+
+  const openReminder = useCallback((reminder) => setSheet({ type: 'reminder', id: reminder.id }), []);
+  const newReminder = useCallback(() => setSheet({ type: 'reminder', id: null, defaults: defaultsForScope() }), [defaultsForScope]);
+
+  const openReminderMenu = useCallback(
+    (reminder, x, y) => {
+      const today = todayKey();
+      setMenu({
+        x,
+        y,
+        items: [
+          { label: 'Details', icon: 'edit', onSelect: () => openReminder(reminder) },
+          { label: reminder.flagged ? 'Remove flag' : 'Flag', icon: 'flag', onSelect: () => actions.updateReminder(reminder.id, { flagged: !reminder.flagged }) },
+          { label: 'Due today', icon: 'calendar', onSelect: () => actions.updateReminder(reminder.id, { dueDate: today, alertedFor: null }) },
+          { label: 'Due tomorrow', icon: 'calendar', onSelect: () => actions.updateReminder(reminder.id, { dueDate: addDays(today, 1), alertedFor: null }) },
+          { label: 'Remove date', icon: 'close', isHidden: !reminder.dueDate, onSelect: () => actions.updateReminder(reminder.id, { dueDate: null, dueTime: null, repeat: 'none' }) },
+          { label: 'Move to list', icon: 'move', onSelect: () => setSheet({ type: 'pick', id: reminder.id }) },
+          { divider: true },
+          { label: 'Delete', icon: 'trash', isDanger: true, onSelect: () => deleteReminder(reminder) },
+        ],
+      });
+    },
+    [actions, openReminder, deleteReminder],
+  );
+
+  // Saving the details sheet, for both a new reminder and an edit
+  const saveReminder = (existing, fields) => {
+    if (!existing) {
+      actions.addReminder(fields);
+      return;
+    }
+    const dueChanged = existing.dueDate !== fields.dueDate || existing.dueTime !== fields.dueTime;
+    actions.updateReminder(existing.id, { ...fields, ...(dueChanged ? { alertedFor: null } : {}) });
+    // Subtasks always live in the same list as their parent
+    if (existing.listId !== fields.listId) {
+      const childIds = remindersRef.current.filter((entry) => entry.parentId === existing.id).map((entry) => entry.id);
+      if (childIds.length) actions.updateReminders(childIds, { listId: fields.listId });
+    }
+  };
+
+  // ------------------------------------------------------------- lists --
+  const askDeleteList = useCallback(
+    (list) => {
+      setSheet({
+        type: 'confirm',
+        title: `Delete "${list.name}"?`,
+        message: 'The reminders inside will be deleted too.',
+        confirmLabel: 'Delete list',
+        onConfirm: () => {
+          actions.deleteList(list.id);
+          showToast('List deleted');
+        },
+      });
+    },
+    [actions, showToast],
+  );
+
+  const askClearCompleted = useCallback(
+    (listId) => {
+      setSheet({
+        type: 'confirm',
+        title: 'Clear completed?',
+        message: 'Finished reminders will be deleted for good.',
+        confirmLabel: 'Clear',
+        onConfirm: () => actions.clearCompleted(listId),
+      });
     },
     [actions],
   );
 
-  // Leaving the editor on a phone closes the note
+  const listActions = useMemo(() => {
+    const isRegular = !isSmartView;
+    const hasCompletedHere = isRegular
+      ? reminders.some((reminder) => reminder.completedAt && reminder.listId === effectiveScope)
+      : effectiveScope === 'completed' && counts.completed > 0;
+    const userList = isRegular ? store.lists.find((list) => list.id === effectiveScope) : null;
+
+    return [
+      ...(userList ? [{ label: 'Edit list', icon: 'edit', onSelect: () => setSheet({ type: 'list', list: userList }) }] : []),
+      ...(hasCompletedHere
+        ? [{ label: 'Clear completed', icon: 'trash', onSelect: () => askClearCompleted(isRegular ? effectiveScope : null) }]
+        : []),
+      ...(userList ? [{ label: 'Delete list', icon: 'trash', isDanger: true, onSelect: () => askDeleteList(userList) }] : []),
+    ];
+  }, [isSmartView, effectiveScope, reminders, counts.completed, store.lists, askClearCompleted, askDeleteList]);
+
+  // ------------------------------------------------------------- alerts --
+  // Every few seconds, announce reminders whose time has just arrived
   useEffect(() => {
-    if (isWide || screen === 'editor' || !noteId) return;
-    discardIfEmpty(noteId);
-    setNoteId(null);
-  }, [isWide, screen, noteId, discardIfEmpty]);
+    if (!isLoaded) return undefined;
+    const check = () => {
+      if (!prefsRef.current.alerts) return;
+      const now = new Date();
+      remindersRef.current.forEach((reminder) => {
+        if (reminder.completedAt || !reminder.dueDate || !reminder.dueTime) return;
+        const key = `${reminder.dueDate} ${reminder.dueTime}`;
+        if (reminder.alertedFor === key) return;
+        const lateBy = now - dueMoment(reminder.dueDate, reminder.dueTime);
+        if (lateBy < 0 || lateBy > ALERT_WINDOW_MS) return;
 
-  // A note that disappears under the editor (deleted, or removed for good) sends a phone back to the list
+        actions.updateReminder(reminder.id, { alertedFor: key });
+        showNotification(reminder.title, reminder.notes || formatDue(reminder.dueDate, reminder.dueTime), reminder.id);
+        if (document.visibilityState === 'visible') showToast(`⏰ ${reminder.title}`);
+      });
+    };
+    check();
+    const timerId = setInterval(check, ALERT_CHECK_MS);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timerId);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [isLoaded, actions, showToast]);
+
+  // The number on the home screen icon is what is due today
   useEffect(() => {
-    if (!isWide && screen === 'editor' && isLoaded && !activeNote) goBack();
-  }, [isWide, screen, isLoaded, activeNote, goBack]);
+    if (isLoaded) setBadge(counts.today);
+  }, [isLoaded, counts.today]);
 
-  // On a wide screen something is always open, like the Mac app: the top note of the list
-  useEffect(() => {
-    if (!isWide || !isLoaded || listQuery.trim()) return;
-    const isStillListed = orderedNotes.some((note) => note.id === noteId);
-    if (!isStillListed) setNoteId(orderedNotes[0]?.id ?? null);
-  }, [isWide, isLoaded, orderedNotes, noteId, listQuery]);
-
-  const openNote = useCallback(
-    (note, queryToFind = '') => {
-      if (noteId && noteId !== note.id) discardIfEmpty(noteId);
-      setFindFor(queryToFind.trim() ? { noteId: note.id, query: queryToFind.trim() } : null);
-      setNoteId(note.id);
-      if (!isWide) {
-        if (screenRef.current === 'folders') {
-          // Opened from a search on the folders screen: put the note's folder underneath it
-          setScope(note.deletedAt ? RECENTLY_DELETED : ALL_NOTES);
-          goTo('list');
-        }
-        goTo('editor');
-      }
-    },
-    [noteId, isWide, discardIfEmpty, goTo],
-  );
-
-  const selectScope = useCallback(
-    (next) => {
-      if (noteId) discardIfEmpty(noteId);
-      setScope(next);
-      setListQuery('');
-      setFolderQuery('');
-      setNoteId(null);
-      if (!isWide) goTo('list');
-    },
-    [noteId, isWide, discardIfEmpty, goTo],
-  );
-
-  const compose = useCallback(() => {
-    if (noteId) discardIfEmpty(noteId);
-
-    // New notes land in the open folder. The "all" views and Recently Deleted use the default folder.
-    const isCustomFolder = effectiveScope !== ALL_NOTES && effectiveScope !== RECENTLY_DELETED && !isTagScope(effectiveScope);
-    const targetFolder = isCustomFolder ? effectiveScope : DEFAULT_FOLDER;
-    const id = actions.createNote(targetFolder, prefs.startStyle);
-
-    if (effectiveScope === RECENTLY_DELETED || isTagScope(effectiveScope)) setScope(ALL_NOTES);
-    setListQuery('');
-    setFolderQuery('');
-    setFindFor(null);
-    setNoteId(id);
-
-    if (!isWide) {
-      if (screenRef.current === 'folders') {
-        setScope(DEFAULT_FOLDER);
-        goTo('list');
-      }
-      goTo('editor');
+  const changeAlerts = async (isOn) => {
+    if (!isOn) {
+      setPref('alerts', false);
+      return;
     }
-  }, [noteId, effectiveScope, actions, prefs.startStyle, isWide, discardIfEmpty, goTo]);
+    if (!canNotify()) {
+      showToast('Add the app to your home screen to get alerts');
+      return;
+    }
+    const permission = notificationPermission() === 'granted' ? 'granted' : await requestNotificationPermission();
+    if (permission === 'granted') {
+      setPref('alerts', true);
+    } else {
+      showToast('Notifications are blocked in your browser settings');
+    }
+  };
 
-  // The home screen shortcut "New note" opens the app straight into a fresh note
+  const alertsHint = !canNotify()
+    ? 'Not available in this browser. On an iPhone, add the app to your home screen first.'
+    : notificationPermission() === 'denied'
+      ? 'Notifications are blocked for this app in your browser settings.'
+      : 'A ping at the due time while the app is open or in the background. A closed app cannot be woken.';
+
+  // ------------------------------------------------------------ backup --
+  const exportBackup = () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadText(`Reminders backup ${stamp}.json`, JSON.stringify(store.exportData()), 'application/json');
+    showToast('Backup saved');
+  };
+
+  const importBackup = async (file) => {
+    try {
+      const { reminders: importedReminders, lists: importedLists } = readBackup(await file.text());
+      actions.importData(importedReminders, importedLists);
+      showToast(`Restored ${importedReminders.length} ${importedReminders.length === 1 ? 'reminder' : 'reminders'}`);
+    } catch {
+      showToast('That file is not a reminders backup');
+    }
+  };
+
+  // The home screen shortcut "New reminder" opens the app straight into the form
   const handledShortcutRef = useRef(false);
   useEffect(() => {
     if (!isLoaded || handledShortcutRef.current) return;
     handledShortcutRef.current = true;
     const params = new URLSearchParams(window.location.search);
     if (params.get('new') === '1') {
-      compose();
+      setSheet({ type: 'reminder', id: null, defaults: { listId: DEFAULT_LIST, dueDate: null, flagged: false, tags: [] } });
       window.history.replaceState(window.history.state, '', window.location.pathname);
     }
-  }, [isLoaded, compose]);
-
-  // ------------------------------------------------------ note actions --
-  const trashNotes = useCallback(
-    (ids) => {
-      actions.trashNotes(ids);
-      showToast(ids.length === 1 ? 'Moved to Recently Deleted' : `${ids.length} notes moved to Recently Deleted`);
-    },
-    [actions, showToast],
-  );
-
-  const askDeleteForever = useCallback(
-    (ids) => {
-      setSheet({
-        type: 'confirm',
-        title: ids.length === 1 ? 'Delete this note?' : `Delete ${ids.length} notes?`,
-        message: 'This cannot be undone.',
-        confirmLabel: 'Delete',
-        onConfirm: () => actions.deleteForever(ids),
-      });
-    },
-    [actions],
-  );
-
-  const recover = useCallback(
-    (ids) => {
-      actions.restoreNotes(ids);
-      showToast(ids.length === 1 ? 'Note recovered' : `${ids.length} notes recovered`);
-    },
-    [actions, showToast],
-  );
-
-  const handleBulk = useCallback(
-    (kind, ids) => {
-      if (kind === 'move') setSheet({ type: 'move', ids });
-      if (kind === 'delete') trashNotes(ids);
-      if (kind === 'recover') recover(ids);
-      if (kind === 'forever') askDeleteForever(ids);
-    },
-    [trashNotes, recover, askDeleteForever],
-  );
-
-  const openNoteMenu = useCallback(
-    (note, x, y) => {
-      const items = note.deletedAt
-        ? [
-            { label: 'Recover', icon: 'recover', onSelect: () => recover([note.id]) },
-            { label: 'Delete permanently', icon: 'trash', isDanger: true, onSelect: () => askDeleteForever([note.id]) },
-          ]
-        : [
-            { label: note.pinned ? 'Unpin' : 'Pin', icon: 'pin', onSelect: () => actions.togglePin(note.id) },
-            { label: 'Move to folder', icon: 'move', onSelect: () => setSheet({ type: 'move', ids: [note.id] }) },
-            { label: 'Duplicate', icon: 'duplicate', onSelect: () => { actions.duplicateNote(note); showToast('Note duplicated'); } },
-            { divider: true },
-            { label: 'Delete', icon: 'trash', isDanger: true, onSelect: () => trashNotes([note.id]) },
-          ];
-      setMenu({ x, y, items });
-    },
-    [actions, recover, askDeleteForever, trashNotes, showToast],
-  );
-
-  // ----------------------------------------------------------- folders --
-  const askDeleteFolder = (folder) => {
-    setSheet({
-      type: 'confirm',
-      title: `Delete "${folder.name}"?`,
-      message: 'The notes inside move to Recently Deleted, where you can recover them for 30 days.',
-      confirmLabel: 'Delete folder',
-      onConfirm: () => {
-        actions.deleteFolder(folder.id);
-        showToast('Folder deleted');
-      },
-    });
-  };
-
-  // ------------------------------------------------------------ backup --
-  const exportBackup = () => {
-    const stamp = new Date().toISOString().slice(0, 10);
-    downloadText(`Notes backup ${stamp}.json`, JSON.stringify(store.exportData()), 'application/json');
-    showToast('Backup saved');
-  };
-
-  const importBackup = async (file) => {
-    try {
-      const { notes: importedNotes, folders: importedFolders } = readBackup(await file.text());
-      actions.importData(importedNotes, importedFolders);
-      showToast(`Restored ${importedNotes.length} ${importedNotes.length === 1 ? 'note' : 'notes'}`);
-    } catch {
-      showToast('That file is not a notes backup');
-    }
-  };
+  }, [isLoaded]);
 
   // ------------------------------------------------------------ critters --
-  const castFor = (name) => (prefs.critters ? (isWide ? CASTS : SOLO_CASTS)[name] : []);
-  const editorCast = (isEmpty) => (isEmpty ? sleepyCast(castFor('editor')) : castFor('editor'));
-  const listCast = listNotes.length === 0 ? sleepyCast(castFor('list')) : castFor('list');
-  const handleCheer = useCallback(() => setCheerSignal((signal) => signal + 1), []);
+  const castFor = (name) => (prefs.critters ? CASTS[name] : []);
+  const listCast = sections.length === 0 ? sleepyCast(castFor('list')) : castFor('list');
 
   // --------------------------------------------------------------- view --
-  const showFolders = isWide || screen === 'folders';
+  const showHome = isWide || screen === 'home';
   const showList = isWide || screen === 'list';
-  const showEditor = isWide || screen === 'editor';
+  const editing = sheet?.type === 'reminder' && sheet.id ? reminders.find((reminder) => reminder.id === sheet.id) : null;
 
   return (
-    <div
-      className="app"
-      data-screen={screen}
-      data-direction={direction}
-      data-keyboard={isKeyboardOpen ? 'open' : 'closed'}
-    >
+    <div className="app" data-screen={screen} data-direction={direction} data-keyboard={isKeyboardOpen ? 'open' : 'closed'}>
       <Backdrop scene={scene} />
 
       <main className="app-panes">
-        {showFolders && (
-          <FolderPane
-            folders={folders}
+        {showHome && (
+          <HomePane
+            lists={lists}
             counts={counts}
             scope={effectiveScope}
             tags={tags}
-            query={folderQuery}
-            onQuery={setFolderQuery}
-            results={folderResults}
-            activeNoteId={noteId}
+            query={homeQuery}
+            onQuery={setHomeQuery}
+            results={homeResults}
             onSelectScope={selectScope}
-            onNewFolder={() => setSheet({ type: 'folder' })}
-            onEditFolder={(folder) => setSheet({ type: 'folder', folder })}
-            onDeleteFolder={askDeleteFolder}
+            onNewList={() => setSheet({ type: 'list' })}
+            onEditList={(list) => setSheet({ type: 'list', list })}
+            onDeleteList={askDeleteList}
             onOpenSettings={() => setSheet({ type: 'settings' })}
-            onCompose={compose}
-            onOpenNote={(note) => openNote(note, folderQuery)}
-            onNoteMenu={openNoteMenu}
-            folderNameOf={folderNameOf}
-            cast={castFor('folders')}
+            onNewReminder={newReminder}
+            onToggle={handleToggle}
+            onOpen={openReminder}
+            onMenu={openReminderMenu}
+            listNameOf={listNameOf}
+            listColorOf={listColorOf}
+            cast={castFor('home')}
             cheerSignal={cheerSignal}
           />
         )}
 
         {showList && (
-          <NoteListPane
-            title={scopeTitle}
-            notes={listNotes}
-            isTrash={effectiveScope === RECENTLY_DELETED}
-            showFolderNames={effectiveScope === ALL_NOTES || isTagScope(effectiveScope)}
-            folderNameOf={folderNameOf}
+          <ListPane
+            title={scopeInfo.name}
+            color={scopeInfo.color}
+            sections={sections}
+            allReminders={reminders}
+            lists={lists}
+            totalCount={totalCount}
+            isSmart={isSmartView}
+            isCompletedView={effectiveScope === 'completed'}
+            canAdd={effectiveScope !== 'completed'}
             query={listQuery}
             onQuery={setListQuery}
             prefs={prefs}
             onPref={setPref}
-            activeId={noteId}
             canGoBack={!isWide}
-            backLabel="Folders"
+            backLabel="Lists"
             onBack={goBack}
-            onOpen={(note) => openNote(note, listQuery)}
-            onCompose={compose}
-            onMenu={openNoteMenu}
-            onBulk={handleBulk}
-            onEmptyTrash={() =>
-              setSheet({
-                type: 'confirm',
-                title: 'Delete all?',
-                message: 'Every note in Recently Deleted will be gone for good.',
-                confirmLabel: 'Delete all',
-                onConfirm: actions.emptyTrash,
-              })
-            }
+            onToggle={handleToggle}
+            onOpen={openReminder}
+            onMenu={openReminderMenu}
+            onQuickAdd={quickAdd}
+            onNewReminder={newReminder}
+            listActions={listActions}
             cast={listCast}
             cheerSignal={cheerSignal}
+            confettiKey={confettiKey}
           />
         )}
-
-        {showEditor &&
-          (activeNote ? (
-            <NoteEditor
-              key={activeNote.id}
-              note={activeNote}
-              isReadOnly={Boolean(activeNote.deletedAt)}
-              canGoBack={!isWide}
-              backLabel={scopeTitle}
-              onBack={goBack}
-              initialFind={findFor?.noteId === activeNote.id ? findFor.query : ''}
-              prefs={prefs}
-              castFor={editorCast}
-              cheerSignal={cheerSignal}
-              onCheer={handleCheer}
-              onToast={showToast}
-              onChange={(content) => actions.updateContent(activeNote.id, content)}
-              onTagClick={(tag) => selectScope(`tag:${tag}`)}
-              onTogglePin={() => actions.togglePin(activeNote.id)}
-              onMove={() => setSheet({ type: 'move', ids: [activeNote.id] })}
-              onDuplicate={() => {
-                actions.duplicateNote(activeNote);
-                showToast('Note duplicated');
-              }}
-              onDelete={() => trashNotes([activeNote.id])}
-              onRecover={() => recover([activeNote.id])}
-              onDeleteForever={() => askDeleteForever([activeNote.id])}
-            />
-          ) : isWide ? (
-            <EmptyEditor cast={sleepyCast(castFor('editor'))} onCompose={compose} />
-          ) : null)}
       </main>
 
-      {sheet?.type === 'folder' && (
-        <FolderFormSheet
-          folder={sheet.folder}
+      {sheet?.type === 'reminder' && (sheet.id === null || editing) && (
+        <ReminderSheet
+          key={sheet.id ?? 'new'}
+          reminder={editing}
+          defaults={sheet.defaults}
+          lists={lists}
+          subtasks={editing ? sortReminders(reminders.filter((reminder) => reminder.parentId === editing.id), 'created') : []}
+          onSave={(fields) => saveReminder(editing, fields)}
+          onDelete={() => deleteReminder(editing)}
+          onAddSubtask={(title) => actions.addReminder({ title, parentId: editing.id, listId: editing.listId })}
+          onToggleSubtask={(subtask) => actions.toggleComplete(subtask.id)}
+          onRemoveSubtask={(subtask) => actions.removeReminders([subtask.id])}
           onClose={() => setSheet(null)}
-          onSave={(name, color) => (sheet.folder ? actions.editFolder(sheet.folder.id, name, color) : actions.createFolder(name, color))}
         />
       )}
-      {sheet?.type === 'move' && (
-        <MoveSheet
-          folders={folders}
-          currentFolderId={notes.find((note) => note.id === sheet.ids[0])?.folderId}
+      {sheet?.type === 'list' && (
+        <ListFormSheet
+          list={sheet.list}
           onClose={() => setSheet(null)}
-          onPick={(folderId) => {
-            actions.moveNotes(sheet.ids, folderId);
+          onSave={(name, color) => (sheet.list ? actions.editList(sheet.list.id, name, color) : actions.createList(name, color))}
+        />
+      )}
+      {sheet?.type === 'pick' && (
+        <ListPickSheet
+          lists={lists}
+          currentListId={reminders.find((reminder) => reminder.id === sheet.id)?.listId}
+          onClose={() => setSheet(null)}
+          onPick={(listId) => {
+            const childIds = reminders.filter((reminder) => reminder.parentId === sheet.id).map((reminder) => reminder.id);
+            actions.updateReminders([sheet.id, ...childIds], { listId });
             showToast('Moved');
           }}
         />
@@ -532,6 +614,8 @@ export default function App() {
         <SettingsSheet
           prefs={prefs}
           onPref={setPref}
+          alertsHint={alertsHint}
+          onAlertsChange={changeAlerts}
           onExport={exportBackup}
           onImport={importBackup}
           saveFailed={store.saveFailed}

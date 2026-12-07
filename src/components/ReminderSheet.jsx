@@ -1,0 +1,289 @@
+import { useState } from 'react';
+import Sheet from './Sheet.jsx';
+import Icon from './Icon.jsx';
+import { REPEATS, addDays, todayKey } from '../utils/dates.js';
+import { MAX_TITLE_LENGTH, parseTagText } from '../utils/reminders.js';
+
+const DEFAULT_TIME = '09:00';
+const PRIORITIES = [
+  { value: 0, label: 'None' },
+  { value: 1, label: '!' },
+  { value: 2, label: '!!' },
+  { value: 3, label: '!!!' },
+];
+
+/** Only web links are opened, so a pasted "javascript:" address can never run. */
+function safeLink(text) {
+  try {
+    const url = new URL(text.trim());
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Switch({ label, isOn, onChange }) {
+  return (
+    <button type="button" role="switch" aria-checked={isOn} className="switch-row" onClick={() => onChange(!isOn)}>
+      <span className="switch-text">
+        <span className="setting-label">{label}</span>
+      </span>
+      <span className={`switch ${isOn ? 'is-on' : ''}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
+ * Everything about one reminder: title, notes, date and time, repeat, flag, priority, list, tags
+ * and subtasks. It works as the "new reminder" form too (reminder is null then, and defaults
+ * says where the reminder starts out, for example due today when opened from Today).
+ */
+export default function ReminderSheet({
+  reminder,
+  defaults,
+  lists,
+  subtasks,
+  onSave,
+  onDelete,
+  onAddSubtask,
+  onToggleSubtask,
+  onRemoveSubtask,
+  onClose,
+}) {
+  const start = reminder ?? defaults;
+  const [title, setTitle] = useState(reminder?.title ?? '');
+  const [notes, setNotes] = useState(start.notes ?? '');
+  const [url, setUrl] = useState(start.url ?? '');
+  const [hasDate, setHasDate] = useState(Boolean(start.dueDate));
+  const [dueDate, setDueDate] = useState(start.dueDate ?? todayKey());
+  const [hasTime, setHasTime] = useState(Boolean(start.dueTime));
+  const [dueTime, setDueTime] = useState(start.dueTime ?? DEFAULT_TIME);
+  const [repeat, setRepeat] = useState(start.repeat ?? 'none');
+  const [flagged, setFlagged] = useState(Boolean(start.flagged));
+  const [priority, setPriority] = useState(start.priority ?? 0);
+  const [listId, setListId] = useState(start.listId);
+  const [tagText, setTagText] = useState((start.tags ?? []).map((tag) => `#${tag}`).join(' '));
+  const [subtaskTitle, setSubtaskTitle] = useState('');
+
+  const canSave = title.trim().length > 0;
+  const link = url.trim() ? safeLink(url) : null;
+
+  const chooseDay = (key) => {
+    setHasDate(key !== null);
+    if (key) setDueDate(key);
+    if (key === null) {
+      setHasTime(false);
+      setRepeat('none');
+    }
+  };
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!canSave) return;
+    onSave({
+      title: title.trim(),
+      notes: notes.trim(),
+      url: url.trim(),
+      dueDate: hasDate ? dueDate : null,
+      dueTime: hasDate && hasTime ? dueTime : null,
+      repeat: hasDate ? repeat : 'none',
+      flagged,
+      priority,
+      listId,
+      tags: parseTagText(tagText),
+    });
+    onClose();
+  };
+
+  const addSubtask = () => {
+    if (!subtaskTitle.trim()) return;
+    onAddSubtask(subtaskTitle.trim());
+    setSubtaskTitle('');
+  };
+
+  const today = todayKey();
+  const quickDays = [
+    { label: 'Today', key: today },
+    { label: 'Tomorrow', key: addDays(today, 1) },
+    { label: 'Next week', key: addDays(today, 7) },
+  ];
+
+  return (
+    <Sheet title={reminder ? 'Details' : 'New reminder'} onClose={onClose} focusFirstField={!reminder}>
+      <form onSubmit={submit} className="reminder-form">
+        <input
+          className="text-field"
+          value={title}
+          maxLength={MAX_TITLE_LENGTH}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="Title"
+          aria-label="Title"
+          enterKeyHint="done"
+        />
+        <textarea
+          className="text-field notes-field"
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          placeholder="Notes"
+          aria-label="Notes"
+          rows={3}
+        />
+        <input
+          className="text-field"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="URL"
+          aria-label="URL"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+        />
+        {link && (
+          <a className="link-open" href={link} target="_blank" rel="noopener noreferrer">
+            <Icon name="link" /> Open link
+          </a>
+        )}
+
+        <div className="setting">
+          <p className="setting-label">When</p>
+          <div className="day-chips">
+            {quickDays.map((day) => (
+              <button key={day.label} type="button" className={`day-chip ${hasDate && dueDate === day.key ? 'is-on' : ''}`} onClick={() => chooseDay(day.key)}>
+                {day.label}
+              </button>
+            ))}
+            <button type="button" className={`day-chip ${!hasDate ? 'is-on' : ''}`} onClick={() => chooseDay(null)}>
+              No date
+            </button>
+          </div>
+
+          {hasDate && (
+            <>
+              <input className="text-field" type="date" value={dueDate} onChange={(event) => event.target.value && setDueDate(event.target.value)} aria-label="Date" />
+              <Switch label="Time" isOn={hasTime} onChange={setHasTime} />
+              {hasTime && (
+                <input className="text-field" type="time" value={dueTime} onChange={(event) => event.target.value && setDueTime(event.target.value)} aria-label="Time" />
+              )}
+              <label className="select-row">
+                <span className="setting-label">Repeat</span>
+                <select className="text-field select-field" value={repeat} onChange={(event) => setRepeat(event.target.value)} aria-label="Repeat">
+                  {REPEATS.map((entry) => (
+                    <option key={entry.value} value={entry.value}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+        </div>
+
+        <Switch label="Flagged" isOn={flagged} onChange={setFlagged} />
+
+        <div className="setting">
+          <p className="setting-label">Priority</p>
+          <div className="segmented" role="radiogroup" aria-label="Priority">
+            {PRIORITIES.map((entry) => (
+              <button
+                key={entry.value}
+                type="button"
+                role="radio"
+                aria-checked={priority === entry.value}
+                className={`segment ${priority === entry.value ? 'is-on' : ''}`}
+                onClick={() => setPriority(entry.value)}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="select-row">
+          <span className="setting-label">List</span>
+          <select className="text-field select-field" value={listId} onChange={(event) => setListId(event.target.value)} aria-label="List">
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <input
+          className="text-field"
+          value={tagText}
+          onChange={(event) => setTagText(event.target.value)}
+          placeholder="Tags, like #errands #home"
+          aria-label="Tags"
+          autoCapitalize="none"
+          autoCorrect="off"
+        />
+
+        {reminder && (
+          <div className="setting">
+            <p className="setting-label">Subtasks</p>
+            {subtasks.map((subtask) => (
+              <div key={subtask.id} className={`subtask-line ${subtask.completedAt ? 'is-done' : ''}`}>
+                <button
+                  type="button"
+                  className="subtask-tick"
+                  onClick={() => onToggleSubtask(subtask)}
+                  aria-label={`${subtask.completedAt ? 'Mark not done' : 'Mark done'}: ${subtask.title}`}
+                  aria-pressed={Boolean(subtask.completedAt)}
+                >
+                  {subtask.completedAt && <Icon name="check" />}
+                </button>
+                <span className="subtask-title">{subtask.title}</span>
+                <button type="button" className="round-button small" onClick={() => onRemoveSubtask(subtask)} aria-label={`Remove ${subtask.title}`}>
+                  <Icon name="close" />
+                </button>
+              </div>
+            ))}
+            <div className="subtask-add">
+              <input
+                className="text-field"
+                value={subtaskTitle}
+                maxLength={MAX_TITLE_LENGTH}
+                onChange={(event) => setSubtaskTitle(event.target.value)}
+                onKeyDown={(event) => {
+                  // Enter adds the subtask without saving the whole reminder
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    addSubtask();
+                  }
+                }}
+                placeholder="Add subtask"
+                aria-label="Add subtask"
+                enterKeyHint="done"
+              />
+              <button type="button" className="pill-button" onClick={addSubtask} disabled={!subtaskTitle.trim()}>
+                Add
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="sheet-actions">
+          {reminder && (
+            <button
+              type="button"
+              className="pill-button is-danger"
+              onClick={() => {
+                onDelete();
+                onClose();
+              }}
+            >
+              Delete
+            </button>
+          )}
+          <button type="button" className="pill-button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="pill-button is-primary" disabled={!canSave}>
+            {reminder ? 'Done' : 'Add'}
+          </button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}

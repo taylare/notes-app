@@ -1,0 +1,830 @@
+/* ------------------------------------------------------------------ */
+/* Lists, reminders, quick add and the details form                    */
+/* ------------------------------------------------------------------ */
+.card-title {
+  margin: 6px 10px 6px;
+  grid-column: 1 / -1;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--card-ink-soft);
+}
+
+.note-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.list-sprite {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px; /* a whole multiple of the sprite's 24 pixel grid keeps it crisp */
+}
+
+/* ---------------------------------------------------------- list heading -- */
+.list-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 4px 0;
+}
+
+.list-heading .app-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-heading .list-sprite {
+  width: 36px;
+}
+
+.list-count {
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text-on-sky);
+  opacity: 0.7;
+}
+
+/* ------------------------------------------------------- smart list tiles -- */
+.smart-card {
+  margin-bottom: 0;
+  padding: 10px;
+}
+
+.smart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.smart-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--card-ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8), 0 3px 10px rgba(90, 74, 107, 0.06);
+  transition: transform 0.2s cubic-bezier(0.3, 1.8, 0.5, 1), background 0.2s;
+}
+
+/* The fifth tile sits alone, so it stretches across the row */
+.smart-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.smart-tile:active {
+  transform: scale(0.96);
+}
+
+.smart-tile.is-active {
+  background: var(--accent-soft);
+}
+
+.smart-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.smart-tile-count {
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.smart-tile-name {
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: var(--card-ink-soft);
+}
+
+/* -------------------------------------------------------------- my lists -- */
+.list-card {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.list-card-title {
+  margin: 8px 12px 4px;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--card-ink-soft);
+}
+
+.list-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+}
+
+/* A faint line between rows, inset so it does not touch the rounded edges */
+.list-row + .list-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1.5px;
+  background: rgba(139, 123, 155, 0.1);
+}
+
+.list-row.is-active {
+  background: var(--accent-soft);
+}
+
+.list-row.is-active::before,
+.list-row.is-active + .list-row::before {
+  opacity: 0;
+}
+
+.list-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--card-ink);
+  font-size: 1.02rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-row-count {
+  font-weight: 800;
+  color: var(--card-ink-soft);
+}
+
+.list-chevron {
+  width: 18px;
+  height: 18px;
+  color: #c9bdd6;
+}
+
+.list-tools {
+  display: flex;
+  gap: 8px;
+  padding-right: 10px;
+}
+
+/* ------------------------------------------------------------------ tags -- */
+.tag-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: #c4407f;
+  font-size: 0.95rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.tag-chip span {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.tag-chip.is-active {
+  background: linear-gradient(180deg, #ffb7d3, #ff8fb8);
+  color: #fff;
+}
+
+/* --------------------------------------------------------- reminder card -- */
+.reminder-card {
+  padding: 12px 10px 10px;
+}
+
+.empty-title {
+  margin: 8px 10px 4px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+.empty-hint {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--card-ink-soft);
+}
+
+.empty-hint.inline {
+  margin: 14px;
+}
+
+/* ------------------------------------------------------------ reminder row -- */
+.reminder-row {
+  --box-color: #ff9ec1;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 8px;
+  border-radius: 18px;
+  user-select: none;
+  -webkit-touch-callout: none; /* the long press menu is ours, not the browser's */
+}
+
+/* A faint line between rows, inset so it does not touch the rounded edges */
+.reminder-row + .reminder-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 46px;
+  right: 8px;
+  height: 1.5px;
+  background: rgba(139, 123, 155, 0.1);
+}
+
+.reminder-row.is-subtask {
+  padding-left: 40px;
+}
+
+.reminder-row.is-subtask + .reminder-row::before,
+.reminder-row.is-subtask::before {
+  left: 78px;
+}
+
+/* The circle is drawn on the label. The real checkbox sits invisibly on top to catch taps. */
+.reminder-check {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  cursor: pointer;
+}
+
+.reminder-check input {
+  position: absolute;
+  inset: -8px; /* a bigger target than the circle, so thumbs do not miss */
+  z-index: 2;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.reminder-check::before {
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid var(--box-color);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  content: '';
+  transition: background 0.25s, transform 0.25s;
+}
+
+.reminder-check::after {
+  position: absolute;
+  inset: 5px;
+  background: #fff;
+  content: '';
+  transform: scale(0) rotate(-40deg);
+  transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@media (hover: hover) {
+  .reminder-check:hover::before {
+    transform: scale(1.1);
+  }
+}
+
+.reminder-row.is-done .reminder-check::before {
+  background: var(--box-color);
+}
+
+.reminder-row.is-done .reminder-check::after {
+  transform: scale(1) rotate(0);
+}
+
+.reminder-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 0 0;
+  border: 0;
+  background: none;
+  color: var(--card-ink);
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reminder-title {
+  display: inline;
+  overflow-wrap: anywhere;
+  transition: color 0.3s;
+}
+
+.reminder-priority {
+  color: #e0508c;
+  font-weight: 900;
+}
+
+.reminder-notes {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--card-ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reminder-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.reminder-chips:empty {
+  display: none;
+}
+
+.reminder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f1ecf7;
+  color: var(--card-ink-soft);
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.reminder-chip .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.8;
+}
+
+.reminder-chip.is-overdue {
+  background: var(--rose-soft);
+  color: var(--rose);
+}
+
+.reminder-chip.is-flag {
+  padding: 2px 7px;
+  background: #ffe6cf;
+  color: #e07a2d;
+}
+
+.reminder-chip.is-progress {
+  background: #e4f2ff;
+  color: #3d85c6;
+}
+
+.reminder-chip.is-tag {
+  background: var(--accent-soft);
+  color: #c4407f;
+}
+
+.reminder-chip.is-list {
+  background: transparent;
+  padding-left: 0;
+}
+
+/* Done reminders go soft, with a line through them in the same colour as their circle */
+.reminder-row.is-done .reminder-title {
+  color: var(--card-ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--box-color);
+  text-decoration-thickness: 2.5px;
+}
+
+/* ------------------------------------------------------ the check off show -- */
+.reminder-row.just-checked {
+  animation: item-nudge 0.5s ease-out;
+}
+
+.reminder-row.just-checked .reminder-check::before {
+  animation: box-pop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.reminder-row.just-checked .reminder-check::after {
+  animation: check-spring 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+/* For a moment the line is drawn across the words from left to right, then the normal line takes over.
+   The title is inline so the drawn line is only as long as the words. */
+.reminder-row.just-checked .reminder-title {
+  text-decoration: none;
+  background: linear-gradient(var(--box-color), var(--box-color)) no-repeat 0 60% / 0% 2.5px;
+  animation: strike-draw 0.45s ease-out 0.1s both;
+}
+
+.reminder-row.just-unchecked .reminder-check::before {
+  animation: box-wobble 0.4s ease-out;
+}
+
+/* ------------------------------------------------------------- quick add -- */
+.quick-add {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 9px 8px;
+}
+
+.quick-add-plus {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.quick-add-plus .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+.quick-add-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quick-add-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--card-ink);
+  font: 800 1.04rem var(--font-body); /* 16px or more stops iOS zooming on focus */
+  outline: none;
+}
+
+.quick-add-input::placeholder {
+  color: var(--card-ink-soft);
+  opacity: 0.8;
+}
+
+.quick-add-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick-add-hint .reminder-chip {
+  background: var(--accent-soft);
+  color: #c4407f;
+}
+
+/* ---------------------------------------------------------- details form -- */
+.reminder-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reminder-form .setting {
+  margin-top: 6px;
+}
+
+.reminder-form .setting-label,
+.reminder-form .format-label {
+  margin-top: 4px;
+}
+
+.notes-field {
+  height: auto;
+  min-height: 84px;
+  padding: 14px 20px;
+  border-radius: 26px;
+  line-height: 1.4;
+  resize: none;
+}
+
+input[type='date'].text-field,
+input[type='time'].text-field {
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.select-row .setting-label {
+  margin: 0 0 0 2px;
+}
+
+.select-field {
+  width: auto;
+  min-width: 160px;
+  max-width: 62%;
+  padding-right: 14px;
+  cursor: pointer;
+}
+
+.link-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-left: 12px;
+  color: var(--accent-deep);
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.day-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.day-chip {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--card-ink);
+  font-size: 0.92rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.day-chip.is-on {
+  background: linear-gradient(180deg, #ffb7d3, #ff8fb8);
+  color: #fff;
+}
+
+.subtask-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.subtask-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+  color: #fff;
+  cursor: pointer;
+}
+
+.subtask-tick .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3.4;
+}
+
+.subtask-line.is-done .subtask-tick {
+  background: var(--accent);
+}
+
+.subtask-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 800;
+}
+
+.subtask-line.is-done .subtask-title {
+  color: var(--card-ink-soft);
+  text-decoration: line-through;
+}
+
+.subtask-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+
+/* ------------------------------------------------ the check off show, keyframes and confetti -- */
+@keyframes box-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.4); }
+  65% { transform: scale(0.88); }
+  100% { transform: scale(1); }
+}
+@keyframes check-spring {
+  0% { transform: scale(0) rotate(-40deg); }
+  60% { transform: scale(1.35) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes item-nudge {
+  0% { transform: translateX(0); }
+  30% { transform: translateX(5px); }
+  60% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+@keyframes strike-draw {
+  from { background-size: 0% 2.5px; }
+  to { background-size: 100% 2.5px; }
+}
+@keyframes box-wobble {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-14deg) scale(0.92); }
+  70% { transform: rotate(10deg); }
+}
+
+/* Everything below sits on a zero size anchor at the middle of the box that was ticked */
+.check-fx {
+  position: absolute;
+  z-index: 6;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.check-ring {
+  position: absolute;
+  top: -18px;
+  left: -18px;
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring-out 0.6s ease-out;
+}
+
+.check-bit {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--bit-color);
+  opacity: 0;
+  animation: bit-fly 0.85s cubic-bezier(0.2, 0.8, 0.3, 1) var(--bit-delay) both;
+}
+
+.check-bit.bit-0 {
+  border-radius: 50%;
+}
+
+.check-bit.bit-1 {
+  width: 13px;
+  height: 13px;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.check-bit.bit-2 {
+  width: 9px;
+  height: 13px;
+  border-radius: 80% 0 80% 0;
+}
+
+.check-buddy {
+  position: absolute;
+  bottom: 6px;
+  left: -24px;
+  width: 48px;
+  animation: buddy-life 1.45s ease-out both;
+}
+
+.check-buddy-hop {
+  display: block;
+  animation: buddy-hop 0.42s ease-in-out 0.3s 2;
+}
+
+.check-heart {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
+  animation: emote-float 1.2s ease-out 0.3s both;
+}
+
+@keyframes ring-out {
+  0% { opacity: 0.9; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(2); }
+}
+@keyframes bit-fly {
+  0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) scale(0.6); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(calc(var(--distance) * -1)) scale(1.1); }
+}
+@keyframes buddy-life {
+  0% { opacity: 0; transform: translateY(26px) scale(0.2); }
+  16% { opacity: 1; transform: translateY(-6px) scale(1.12); }
+  28% { transform: translateY(0) scale(1); }
+  78% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(14px) scale(0.5); }
+}
+@keyframes buddy-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-22px); }
+}
+
+/* Finishing a whole checklist rains petals and stars over the note */
+.confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -24px;
+  left: var(--left);
+  width: 10px;
+  height: 14px;
+  background: var(--piece-color);
+  opacity: 0;
+  animation: confetti-fall var(--duration) ease-in var(--delay) both;
+}
+
+.confetti-piece.piece-0 {
+  border-radius: 80% 0 80% 0;
+}
+
+.confetti-piece.piece-1 {
+  width: 14px;
+  height: 14px;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.confetti-piece.piece-2 {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), 105vh) rotate(var(--spin)); }
+}
+
+/* ----------------------------------------------------------- toolbar -- */

@@ -1,29 +1,35 @@
-# Notes
+# Reminders
 
-A cute, pastel notes app with the same sky, critters and sprites as the Weather app. It
-works like Apple Notes (folders, checklists, rich text, pinning, search) but every tick
-gets a little celebration, and Sylvie, China and the sprites keep you company.
+A cute, pastel reminders app with the same sky, critters and sprites as the Weather app. It
+works like Apple Reminders (lists, due dates, repeats, flags, subtasks), but every tick gets
+a little celebration, and Sylvie, China and the sprites keep you company.
 
-Built with React, Vite and [Tiptap](https://tiptap.dev/). There is no backend and no
-sign-in. Notes are stored in your browser (IndexedDB), so the app deploys as a fully
-static site and works offline.
+Built with React and Vite. There is no backend and no sign-in. Reminders are stored in your
+browser (IndexedDB), so the app deploys as a fully static site and works offline.
 
 ## What it does
 
-- Folders with sprite icons, **All Notes**, tags (`#hashtags`) and **Recently Deleted**
-  (kept for 30 days, then removed for good)
-- Pin notes, sort by edited, created or title, switch between list and gallery, search
-  with highlighted matches, select several notes at once
-- Rich text: title, heading, subheading, body, monospaced, bold, italic, underline,
-  strikethrough, bullet and numbered lists, quotes, indent, highlights, links,
-  tables and photos (pasted, dropped or picked)
-- Checklists with check all, uncheck all, delete checked and an optional "move ticked
-  items to the bottom" setting. Ticking pops a pastel circle, draws the tick and strike
-  line, sends a sprite buddy hopping and makes the critters cheer. Finish a whole list
-  for confetti
-- Find in note, undo and redo, duplicate, move, share and Markdown export
+- Smart lists: **Today** (including overdue), **Scheduled** (grouped by day), **All**,
+  **Flagged** and **Completed**, each with a live count
+- Your own lists with a sprite colour, plus **tags** (`#errands`) that act as lists too
+- Quick add: type `Call mum tomorrow 5pm #family !!` and the date, time, tag and priority
+  are picked out of the sentence
+- Details for each reminder: notes, link, date and time, repeat (daily, weekdays, weekly,
+  every 2 weeks, monthly, every 3 or 6 months, yearly), flag, priority, list, tags, subtasks
+- Ticking a repeating reminder moves it to its next date, like Apple Reminders
+- Check-off show: a pastel circle pop, a drawn tick and strike line, a sprite buddy hopping
+  and the critters cheering. Finish a whole list for confetti
+- Search, sort (added, due, priority, title), show or hide completed, long press or right
+  click for a quick menu
+- Alerts at the due time (see below), and the home screen icon shows how many are due today
 - Sky themes: follows the clock, or pick meadow, blossom, cloudy, snowy, dusk or night
-- Backup and restore as a JSON file (Settings), because notes live in one browser
+- Backup and restore as a JSON file (Settings), because reminders live in one browser
+
+## Alerts
+
+Turn on **Alerts** in Settings. The app pings at the due time while it is open or running in
+the background. A web app cannot be woken once it is fully closed, because that needs a push
+server. On an iPhone, add the app to your home screen first, or notifications are not offered.
 
 ## Install it on your home screen
 
@@ -31,7 +37,7 @@ static site and works offline.
 - **Android (Chrome):** menu, then **Install app**
 - **Desktop (Chrome or Edge):** the install icon in the address bar
 
-It opens full screen like a normal app. Long-press the icon for a **New note** shortcut
+It opens full screen like a normal app. Long press the icon for a **New reminder** shortcut
 on platforms that support it (or open `?new=1`).
 
 ## Run locally
@@ -51,11 +57,12 @@ npm run dev
 
 ## Adding a critter
 
-All the pixel art is in `src/components/sprites.js` (the same engine as the Weather app).
-Add a colorway, then reference it from a screen's cast in `src/components/critterCasts.js`.
+The pixel art is in `src/components/sprites.js` and `JellySprite.jsx`, copied from the Weather
+app so the two always match. Add a colourway, then reference it from a screen's cast in
+`src/components/critterCasts.js`. When the Weather sprites change, copy those files over again
+(`sprites.js` has one extra colourway, `spriteLilac`, used for lists).
 
 ## Good to know
 
-- Notes are per browser and per device. Use **Save backup** now and then.
-- Not included: locked notes, nested folders, document scanning, drawing and sharing
-  notes with other people.
+- Reminders are per browser and per device. Use **Save backup** now and then.
+- Not included: sharing lists with other people, location reminders, Siri and Apple Watch.

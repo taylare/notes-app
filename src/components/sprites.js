@@ -21,7 +21,7 @@ function hexToChannels(hex) {
 }
 
 /** Blends two colours. amount 0 is all the first, 1 is all the second. */
-function mix(first, second, amount) {
+export function mix(first, second, amount) {
   const target = hexToChannels(second);
   const channels = hexToChannels(first).map((channel, index) =>
     Math.round(channel + (target[index] - channel) * amount),
@@ -59,7 +59,7 @@ const CATS = {
   },
 };
 
-const SPRITES = {
+export const SPRITES = {
   spriteSun: { body: '#ffd84d', cheek: '#ff9ec1' },
   spriteMint: { body: '#8fe3b8', cheek: '#ff9ec1' },
   spriteBlue: { body: '#7cc4ff', cheek: '#ff9ec1' },
@@ -67,11 +67,11 @@ const SPRITES = {
   spritePink: { body: '#ffa9cf', cheek: '#ff6f9f' },
   spritePeach: { body: '#ffc093', cheek: '#ff8f9f' },
   spriteAqua: { body: '#8fe8e6', cheek: '#ff9ec1' },
-  // Added for Notes only: the Weather app does not use lilac, but folders and Recently Deleted do
+  // Added for Reminders only: the Weather app does not use lilac, but lists use it
   spriteLilac: { body: '#c4a7ff', cheek: '#ff9ec1' },
 };
 
-const UMBRELLA_TINTS = {
+export const UMBRELLA_TINTS = {
   sky: '#a9d8ff',
   pink: '#ffb7d5',
   mint: '#b5ead7',
@@ -190,7 +190,8 @@ function drawUmbrella(size, { centerX, top, radiusX, radiusY, stemX, stemBottom,
   fillBlob(canopy, centerX, baseline, radiusX, radiusY, (offsetX, offsetY) => {
     if (offsetY >= 0) return null; // only the top half of the blob is a dome
     if (offsetY > -0.22) return shadow;
-    return Math.floor(Math.abs(offsetX) * 3) === 1 ? light : canopyColor;
+    // Six panels in two alternating shades, like a real umbrella
+    return Math.floor((offsetX + 1) * 3) % 2 === 1 ? light : canopyColor;
   });
 
   // Scallops along the bottom edge
@@ -208,6 +209,8 @@ function drawUmbrella(size, { centerX, top, radiusX, radiusY, stemX, stemBottom,
   const stem = createLayer(size);
   fillRect(stem, stemX, baseline - 2, 2, stemBottom - baseline + 2, STEM);
   points(stem, mix(STEM, WHITE, 0.3), [stemX, baseline], [stemX, baseline + 3], [stemX, baseline + 6]);
+  // A little hook at the bottom of the handle
+  points(stem, STEM, [stemX - 1, stemBottom - 1], [stemX - 2, stemBottom - 1], [stemX - 2, stemBottom - 2]);
 
   return stacked(outlined(stem, mix(STEM, INK, 0.6)), outlined(canopy, mix(canopyColor, INK, 0.65)));
 }
@@ -358,7 +361,10 @@ function drawCatHat(kind) {
     fillBlob(layer, 16, 14.2, 13.5, 2.3, '#ffe27a', 2.4);
     fillBlob(layer, 16, 11.4, 6, 3.6, '#ffe27a', 2.4);
     fillRect(layer, 10, 13, 12, 1, '#ff9ec1');
-    points(layer, '#f2c94a', [6, 15], [10, 15], [14, 16], [18, 16], [22, 15], [26, 15]);
+    // A bow on the ribbon, a lighter crown top and a darker underside to the brim
+    points(layer, '#ff6f9f', [21, 12], [22, 12], [23, 12], [22, 13], [23, 13], [24, 13], [22, 11]);
+    fillRect(layer, 13, 8, 5, 1, '#fff3b0');
+    points(layer, '#f2c94a', [6, 15], [7, 15], [8, 15], [9, 15], [10, 15], [11, 16], [12, 16], [13, 16], [18, 16], [19, 16], [20, 16], [21, 15], [22, 15], [23, 15], [24, 15], [25, 15], [26, 15]);
   } else if (kind === 'flowers') {
     // A ring of leaves with little blossoms along the top of the head
     fillRect(layer, 9, 14, 14, 1, '#8fe3b8');
@@ -396,7 +402,19 @@ function drawCatHat(kind) {
 function drawRaincoat() {
   const layer = createLayer(CANVAS.animal);
   fillBlob(layer, CAT_CENTER, 34, 9.5, 6.5, shaded(RAINCOAT));
-  points(layer, '#fff3a8', [16, 31], [16, 34], [16, 37]);
+
+  // Worn open: a gap down the front shows the belly, wider towards the bottom like a real open coat
+  layer.forEach((row, y) => {
+    if (y < 30) return;
+    const halfGap = y < 32 ? 1 : 2;
+    for (let x = CAT_CENTER - halfGap; x < CAT_CENTER + halfGap; x += 1) row[x] = null;
+  });
+
+  // A darker collar across the shoulders, a pocket on the right, and a button on each front edge
+  fillRect(layer, 10, 29, 12, 1, RAINCOAT.shadow);
+  fillRect(layer, 19, 35, 3, 1, RAINCOAT.shadow);
+  points(layer, RAINCOAT.light, [11, 30], [12, 30]);
+  points(layer, '#ffffff', [13, 34], [18, 34]);
   return outlined(layer, RAINCOAT.outline);
 }
 
@@ -530,10 +548,12 @@ function buildSprite2({ colorway, accessories, tint }) {
   // The game's soft white shine on the lower left of the body
   points(layer, mix(body, WHITE, 0.65), [6, 25], [7, 25], [6, 26]);
 
-  // Plain dark round eyes, like Jelly Jump: a 4 by 4 circle with no white in it
-  [7, 13].forEach((left) => {
-    fillRect(layer, left, 19, 4, 4, INK);
-    [[0, 0], [3, 0], [0, 3], [3, 3]].forEach(([cornerX, cornerY]) => plot(layer, left + cornerX, 19 + cornerY, null));
+  // Jelly Jump eyes: dark ovals, a little taller than wide, each with one shiny sparkle
+  // that sits inside the dark so it keeps a black rim all round
+  [8, 13].forEach((left) => {
+    fillRect(layer, left, 19, 3, 4, INK);
+    [[0, 0], [2, 0], [0, 3], [2, 3]].forEach(([cornerX, cornerY]) => plot(layer, left + cornerX, 19 + cornerY, null));
+    plot(layer, left + 1, 20, WHITE);
   });
   points(layer, cheek, [4, 23], [5, 23], [4, 24], [5, 24], [18, 23], [19, 23], [18, 24], [19, 24]);
   parts.push(outlined(layer, colors.outline));

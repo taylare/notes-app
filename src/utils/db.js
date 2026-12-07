@@ -1,11 +1,11 @@
-// The notes live in IndexedDB rather than localStorage, because photos make notes big
-// and localStorage stops at around 5MB. If IndexedDB is blocked we fall back to
+// Reminders live in IndexedDB rather than localStorage, because it has far more room
+// than localStorage's 5MB. If IndexedDB is blocked we fall back to
 // localStorage so the app still works, just with less room.
 
-const DATABASE_NAME = 'cute-notes';
+const DATABASE_NAME = 'cute-reminders';
 const STORE_NAME = 'keyval';
 const STATE_KEY = 'state';
-const FALLBACK_KEY = 'notes:state';
+const FALLBACK_KEY = 'reminders:state';
 
 function openDatabase() {
   return new Promise((resolve, reject) => {

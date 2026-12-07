@@ -6,7 +6,7 @@ import Icon from './Icon.jsx';
  * A pastel pop up. It slides up from the bottom on a phone and sits in the middle on a
  * wide screen. Tapping outside it, pressing Escape or the close button all close it.
  */
-export default function Sheet({ title, onClose, children, size = 'normal' }) {
+export default function Sheet({ title, onClose, children, size = 'normal', focusFirstField = true }) {
   const titleId = useId();
   const panelRef = useRef(null);
 
@@ -17,10 +17,11 @@ export default function Sheet({ title, onClose, children, size = 'normal' }) {
     window.addEventListener('keydown', closeOnEscape);
 
     // Put focus inside so keyboards and screen readers land in the pop up
-    const firstField = panelRef.current?.querySelector('input, textarea');
+    // (a sheet for editing something existing skips the field, so the phone keyboard stays down)
+    const firstField = focusFirstField ? panelRef.current?.querySelector('input, textarea') : null;
     (firstField ?? panelRef.current)?.focus();
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [onClose]);
+  }, [onClose, focusFirstField]);
 
   return createPortal(
     <div className="sheet-backdrop" onMouseDown={onClose}>

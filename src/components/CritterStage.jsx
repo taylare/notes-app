@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import PixelSprite from './PixelSprite.jsx';
+import PixelItem from './PixelItem.jsx';
 import { CANVAS, PIXEL_SCALE } from './sprites.js';
 import useCritterWorld from '../hooks/useCritterWorld.js';
 
 // Sizes come straight from the art, so every critter's pixels are exactly the same size
-const SIZES = { animal: CANVAS.animal.width * PIXEL_SCALE, sprite: CANVAS.sprite.width * PIXEL_SCALE };
+// Sprites are drawn at 1.5 screen pixels per art pixel (like the Weather app), so they sit below the cats' size
+const SPRITE_PIXEL_SCALE = 1.5;
+const SIZES = { animal: CANVAS.animal.width * PIXEL_SCALE, sprite: CANVAS.sprite.width * SPRITE_PIXEL_SCALE };
 const CANVAS_RATIO = CANVAS.animal.height / CANVAS.animal.width;
 const EMPTY_ROW_UNDER_FEET_PX = PIXEL_SCALE; // every drawing leaves one blank row at the bottom
 const PLATFORM_INSET_PX = 22; // keeps feet on the flat part of a rounded card edge
@@ -157,7 +160,8 @@ export default function CritterStage({ cast, isCalm = false, cheerSignal = 0 }) 
               {critter.holding && (
                 <span className="held">
                   <span key={critter.holding} className="held-item">
-                    {critter.holding}
+                    {/* Drawn as pixel art too, so what they hold matches the critters */}
+                    <PixelItem item={critter.holding} />
                   </span>
                 </span>
               )}
