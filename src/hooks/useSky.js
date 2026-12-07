@@ -9,6 +9,10 @@ export const SKIES = [
   { key: 'snow', label: 'Snowy', scene: 'snow' },
   { key: 'dusk', label: 'Dusk', scene: 'sunset' },
   { key: 'night', label: 'Night', scene: 'night' },
+  // Gingham picnic cloths: a checked cloth with its own accent colour
+  { key: 'gingham', label: 'Gingham', scene: 'gingham' },
+  { key: 'strawberry', label: 'Strawberry', scene: 'strawberry' },
+  { key: 'mint', label: 'Mint', scene: 'mint' },
 ];
 
 // The browser toolbar colour on Android, matched to each sky
@@ -19,6 +23,9 @@ const THEME_COLORS = {
   snow: '#dcecff',
   sunset: '#e8a0b8',
   night: '#4a4290',
+  gingham: '#d6ebff',
+  strawberry: '#ffdce6',
+  mint: '#d8f5e8',
 };
 
 const CLOCK_CHECK_MS = 10 * 60 * 1000;

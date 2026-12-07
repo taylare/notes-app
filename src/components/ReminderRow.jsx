@@ -98,6 +98,13 @@ export default function ReminderRow({
         swipe.bind.onPointerMove(event);
         cancelLongPress();
       }}
+      onTouchStart={swipe.bind.onTouchStart}
+      onTouchMove={(event) => {
+        swipe.bind.onTouchMove(event);
+        cancelLongPress();
+      }}
+      onTouchEnd={swipe.bind.onTouchEnd}
+      onTouchCancel={swipe.bind.onTouchCancel}
     >
       <label className="reminder-check">
         <input

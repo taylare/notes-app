@@ -213,7 +213,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: #c4407f;
+  color: var(--accent-ink);
   font-size: 0.95rem;
   font-weight: 900;
   cursor: pointer;
@@ -428,7 +428,7 @@
 
 .reminder-chip.is-tag {
   background: var(--accent-soft);
-  color: #c4407f;
+  color: var(--accent-ink);
 }
 
 .reminder-chip.is-list {
@@ -528,7 +528,7 @@
 
 .quick-add-hint .reminder-chip {
   background: var(--accent-soft);
-  color: #c4407f;
+  color: var(--accent-ink);
 }
 
 /* ---------------------------------------------------------- details form -- */
@@ -1188,9 +1188,9 @@ input[type='time'].text-field {
 :root {
   --grad-strong: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--sky-top) 58%, #5a46b0),
-    color-mix(in srgb, var(--sky-mid) 58%, #b0489a) 55%,
-    color-mix(in srgb, var(--sky-bottom) 62%, #e0704a)
+    color-mix(in srgb, var(--sky-top) 58%, var(--mix-a)),
+    color-mix(in srgb, var(--sky-mid) 58%, var(--mix-b)) 55%,
+    color-mix(in srgb, var(--sky-bottom) 62%, var(--mix-c))
   );
   --grad-soft: linear-gradient(
     135deg,
@@ -1224,6 +1224,10 @@ body .segment.is-on {
   background: #fff;
   color: var(--grad-ink);
   box-shadow: 0 2px 8px var(--grad-glow), inset 0 0 0 2px var(--grad-edge);
+}
+
+body .tag-chip.is-active {
+  background: var(--grad-strong);
 }
 
 body .list-chip.is-on,

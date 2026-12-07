@@ -8,9 +8,12 @@ const SCENES = {
   snow: { celestial: null, clouds: 2, particles: 'snow' },
   sunset: { celestial: 'sunset', clouds: 2, particles: 'early-stars' },
   night: { celestial: 'moon', clouds: 1, particles: 'stars', galaxy: true },
+  gingham: { celestial: null, clouds: 0, particles: 'hearts' },
+  strawberry: { celestial: null, clouds: 0, particles: 'hearts' },
+  mint: { celestial: null, clouds: 0, particles: 'sparkle' },
 };
 
-const PARTICLE_COUNTS = { snow: 30, sparkle: 12, stars: 60, 'early-stars': 16, petals: 12 };
+const PARTICLE_COUNTS = { snow: 30, sparkle: 12, stars: 60, 'early-stars': 16, petals: 12, hearts: 10 };
 
 // A few streaks that cross the night sky, each on its own slow timer
 const SHOOTING_STARS = [

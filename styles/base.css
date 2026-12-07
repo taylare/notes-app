@@ -9,6 +9,11 @@
   --accent: #ff9ec1;
   --accent-deep: #ff7fae;
   --accent-soft: #ffe6f1;
+  --accent-ink: #c4407f; /* accent coloured text */
+  /* What the sky is deepened with to make button gradients (see reminders.css) */
+  --mix-a: #5a46b0;
+  --mix-b: #b0489a;
+  --mix-c: #e0704a;
   --rose: #d6336c;
   --rose-soft: #ffe3ec;
   --field: #f6f0fb;
@@ -118,7 +123,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(255, 158, 193, 0.85);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -238,4 +243,71 @@ button:disabled {
     padding-left: 32px;
     padding-right: 32px;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Gingham themes: a checked cloth for a sky, each with its own accent */
+/* ------------------------------------------------------------------ */
+/* Baby blue gingham with ruby red accents */
+:root[data-scene='gingham'] {
+  --sky-top: #cfe8ff; --sky-mid: #e4f2ff; --sky-bottom: #f4f9ff;
+  --gingham-base: #eef6ff; --gingham-line: rgba(112, 176, 236, 0.42);
+  --ground: #dff0ff; --ground-deep: #c4e0f7; --text-on-sky: #3f3a5c;
+  --accent: #e8566f; --accent-deep: #c4223f; --accent-soft: #ffe4e9; --accent-ink: #a3173a;
+  --mix-a: #3b7fc4; --mix-b: #c4223f; --mix-c: #9e1632;
+  --rose: #c4223f;
+  --grad-strong: linear-gradient(135deg, #7fbdf0 0%, #f27d93 55%, #c4223f 100%);
+  --grad-edge: var(--accent); --grad-ink: var(--accent-ink);
+}
+/* Pink gingham with strawberry red accents */
+:root[data-scene='strawberry'] {
+  --sky-top: #ffd9e4; --sky-mid: #ffeef2; --sky-bottom: #fff6f8;
+  --gingham-base: #fff2f5; --gingham-line: rgba(255, 128, 160, 0.4);
+  --ground: #ffe6ec; --ground-deep: #ffd0dc; --text-on-sky: #5c3a4a;
+  --accent: #ee5a76; --accent-deep: #d02a4b; --accent-soft: #ffe3e8; --accent-ink: #b01c3d;
+  --mix-a: #dc5c7e; --mix-b: #d02a4b; --mix-c: #a8183a;
+  --rose: #d02a4b;
+  --grad-strong: linear-gradient(135deg, #ff9cb4 0%, #ee5a76 55%, #c4223f 100%);
+  --grad-edge: var(--accent); --grad-ink: var(--accent-ink);
+}
+/* Mint gingham with coral accents */
+:root[data-scene='mint'] {
+  --sky-top: #c9f2e0; --sky-mid: #e3f9f0; --sky-bottom: #f3fcf8;
+  --gingham-base: #eefbf5; --gingham-line: rgba(104, 208, 166, 0.4);
+  --ground: #d8f5e8; --ground-deep: #b8ebd2; --text-on-sky: #35504a;
+  --accent: #ff8a78; --accent-deep: #e8574a; --accent-soft: #ffe6e1; --accent-ink: #b8392e;
+  --mix-a: #38a688; --mix-b: #e8574a; --mix-c: #cf4040;
+  --rose: #e8574a;
+  --grad-strong: linear-gradient(135deg, #6fd6b0 0%, #ff8a78 60%, #e8574a 100%);
+  --grad-edge: var(--accent); --grad-ink: var(--accent-ink);
+}
+
+/* The cloth: two sets of translucent stripes crossing, so the overlaps come out darker like real gingham */
+:root[data-scene='gingham'] .backdrop,
+:root[data-scene='strawberry'] .backdrop,
+:root[data-scene='mint'] .backdrop {
+  background-color: var(--gingham-base);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.55)),
+    repeating-linear-gradient(0deg, var(--gingham-line) 0 32px, transparent 32px 64px),
+    repeating-linear-gradient(90deg, var(--gingham-line) 0 32px, transparent 32px 64px);
+}
+
+/* Little hearts drift up the cloth, in the accent colour */
+.particle-hearts {
+  top: auto;
+  bottom: -6%;
+  width: calc(14px * var(--size));
+  height: calc(13px * var(--size));
+  background: var(--accent);
+  opacity: 0.55;
+  clip-path: path('M7 12.6 C-3 6 1 -1.6 7 3.2 C13 -1.6 17 6 7 12.6 Z');
+  transform-origin: center;
+  animation: heart-float calc(var(--duration) * 2.2) ease-in var(--delay) infinite;
+}
+
+@keyframes heart-float {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  15% { opacity: 0.6; }
+  100% { transform: translateY(-90vh) scale(1.1); opacity: 0; }
 }
