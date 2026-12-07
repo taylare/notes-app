@@ -1662,3 +1662,8 @@ body .style-title {
 .vk-emoji-key {
   font-size: 1.3rem;
 }
+
+/* With the count pill gone, the add button stays in the right corner */
+.pane-list .pane-bar {
+  justify-content: flex-end;
+}

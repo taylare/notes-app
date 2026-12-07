@@ -188,9 +188,6 @@ export default function ListPane({
       {confettiKey > 0 && <Confetti key={confettiKey} />}
 
       <footer className="pane-bar">
-        <span className="bar-pill count-pill">
-          {totalCount} {totalCount === 1 ? 'Reminder' : 'Reminders'}
-        </span>
         {!isCompletedView && (
           <button type="button" className="compose-button" onClick={onNewReminder} aria-label="New reminder with details">
             <Icon name="plus" />
