@@ -1,0 +1,225 @@
+/* ------------------------------------------------------------------ */
+/* Backdrop (smooth, behind everything)                               */
+/* ------------------------------------------------------------------ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bottom) 100%);
+}
+
+.celestial {
+  position: absolute;
+  top: 6%;
+  right: 10%;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+}
+
+.celestial-sun {
+  background: radial-gradient(circle at 35% 35%, #fffbe0, #ffe07a 60%, #ffc15e);
+  box-shadow:
+    0 0 0 14px rgba(255, 236, 150, 0.35),
+    0 0 0 30px rgba(255, 236, 150, 0.2),
+    0 0 60px 30px rgba(255, 230, 140, 0.5);
+  animation: sun-pulse 6s ease-in-out infinite;
+}
+
+.celestial-moon {
+  background:
+    radial-gradient(circle at 30% 35%, #f0e3bd 0 9px, transparent 10px),
+    radial-gradient(circle at 62% 62%, #f0e3bd 0 6px, transparent 7px),
+    #fffbe8;
+  box-shadow: 0 0 40px 14px rgba(255, 248, 210, 0.4);
+}
+
+/* Sunrise: periwinkle through lilac and rose into peach and a soft gold glow along the bottom */
+:root[data-scene='sunrise'] .backdrop {
+  background:
+    radial-gradient(ellipse 90% 45% at 72% 88%, rgba(255, 244, 196, 0.85), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 15% 40%, rgba(255, 210, 236, 0.5), transparent 70%),
+    linear-gradient(180deg, #8fa9ec 0%, #b2b3f0 18%, #d8b6ea 34%, #f4b9d6 50%, #ffc6c0 64%, #ffd5a8 80%, #fff0c4 100%);
+}
+
+/* Sunset: deep indigo through violet and magenta into coral and amber, glowing where the sun sinks */
+:root[data-scene='sunset'] .backdrop {
+  background:
+    radial-gradient(ellipse 85% 42% at 70% 90%, rgba(255, 214, 140, 0.9), transparent 70%),
+    radial-gradient(ellipse 60% 26% at 20% 55%, rgba(255, 120, 170, 0.45), transparent 70%),
+    linear-gradient(180deg, #2f2c78 0%, #4b3a96 14%, #7a46a8 28%, #b450a6 42%, #e8689a 56%, #ff8a80 70%, #ffae6a 84%, #ffd98a 100%);
+}
+
+/* A big low sun with a warm halo, sitting near the horizon */
+.celestial-sunrise,
+.celestial-sunset {
+  top: auto;
+  bottom: 9%;
+  right: 12%;
+  width: 120px;
+  height: 120px;
+  animation: sun-pulse 7s ease-in-out infinite;
+}
+
+.celestial-sunrise {
+  background: radial-gradient(circle at 40% 38%, #fffdf0, #ffe48a 55%, #ffb994);
+  box-shadow:
+    0 0 0 18px rgba(255, 236, 190, 0.35),
+    0 0 0 40px rgba(255, 220, 200, 0.2),
+    0 0 90px 50px rgba(255, 225, 170, 0.55);
+}
+
+.celestial-sunset {
+  background: radial-gradient(circle at 40% 38%, #fff3c4, #ffb86b 50%, #ff7a8a);
+  box-shadow:
+    0 0 0 18px rgba(255, 180, 140, 0.35),
+    0 0 0 40px rgba(255, 140, 160, 0.2),
+    0 0 100px 60px rgba(255, 170, 120, 0.55);
+}
+
+/* The first stars of the evening, only up in the darker part of the sky */
+.particle-early-stars {
+  top: calc(var(--top) * 0.45);
+  width: calc(7px * var(--size));
+  height: calc(7px * var(--size));
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: twinkle calc(var(--duration) / 2) ease-in-out var(--delay) infinite;
+}
+
+/* Night: a deep-space glow behind everything, plus a milky way, a ringed planet and shooting stars */
+:root[data-scene='night'] .backdrop {
+  background:
+    radial-gradient(ellipse 70% 40% at 15% 20%, rgba(255, 140, 210, 0.35), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 85% 55%, rgba(110, 190, 255, 0.3), transparent 70%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bottom) 100%);
+}
+
+/* Cloudy, rainy or foggy nights still get a hint of glow behind the clouds */
+:root[data-daylight='night']:not([data-scene='night']) .backdrop {
+  background:
+    radial-gradient(ellipse 60% 30% at 80% 12%, rgba(255, 240, 210, 0.16), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 15% 30%, rgba(200, 160, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bottom) 100%);
+}
+
+:root[data-scene='night'] .celestial-moon {
+  box-shadow:
+    0 0 0 12px rgba(255, 248, 210, 0.12),
+    0 0 0 28px rgba(255, 248, 210, 0.07),
+    0 0 60px 20px rgba(255, 248, 210, 0.45);
+  animation: moon-glow 7s ease-in-out infinite;
+}
+
+.milky-way {
+  position: absolute;
+  top: -10%;
+  left: -30%;
+  width: 160%;
+  height: 38%;
+  transform: rotate(-24deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 200, 240, 0.22) 30%,
+    rgba(190, 215, 255, 0.28) 50%,
+    rgba(255, 200, 240, 0.22) 70%,
+    transparent
+  );
+  filter: blur(26px);
+}
+
+.planet {
+  position: absolute;
+  top: 2.5%;
+  left: 44%;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe3f1, #ff9ccf 60%, #c77ad9);
+  box-shadow: 0 0 18px 4px rgba(255, 170, 220, 0.35);
+}
+
+/* The ring is a thin tilted ellipse passing in front of the planet */
+.planet::after {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  top: 10px;
+  height: 8px;
+  border: 2px solid rgba(255, 240, 200, 0.85);
+  border-radius: 50%;
+  transform: rotate(-18deg);
+}
+
+.shooting-star {
+  position: absolute;
+  top: var(--star-top);
+  left: 100%;
+  width: 90px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff);
+  opacity: 0;
+  transform: rotate(-20deg);
+  animation: shooting-star var(--star-duration) ease-in var(--star-delay) infinite;
+}
+
+@keyframes shooting-star {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-20deg); }
+  2% { opacity: 1; }
+  9% { opacity: 0; transform: translate(-130vw, 45vw) rotate(-20deg); }
+  100% { opacity: 0; transform: translate(-130vw, 45vw) rotate(-20deg); }
+}
+
+@keyframes moon-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.1); }
+}
+
+@keyframes sun-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.cloud {
+  position: absolute;
+  left: 0;
+  width: 120px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--cloud);
+  opacity: 0.9;
+  transform: scale(var(--cloud-scale, 1));
+  animation: cloud-drift linear infinite;
+}
+
+.cloud::before,
+.cloud::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.cloud::before {
+  top: -26px;
+  left: 18px;
+  width: 56px;
+  height: 56px;
+}
+
+.cloud::after {
+  top: -18px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+}
+
+@keyframes cloud-drift {
+  from { left: -180px; }
+  to { left: 110%; }
+}

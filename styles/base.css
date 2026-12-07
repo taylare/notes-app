@@ -1,0 +1,243 @@
+/* ------------------------------------------------------------------ */
+/* Theme tokens: each scene swaps the sky, ground and text colours.   */
+/* App.jsx sets data-scene on <html> so the whole page follows along. */
+/* ------------------------------------------------------------------ */
+:root {
+  --font-body: 'Nunito Variable', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+
+  --card-ink: #5a4a6b;
+  --accent: #ff9ec1;
+  --accent-deep: #ff7fae;
+  --accent-soft: #ffe6f1;
+  --rose: #d6336c;
+  --rose-soft: #ffe3ec;
+  --field: #f6f0fb;
+  --card-ink-soft: #8b7b9b;
+  --card-surface: rgba(255, 255, 255, 0.74);
+  --radius-card: 28px;
+
+  --sky-top: #bfe3ff;
+  --sky-mid: #e3efff;
+  --sky-bottom: #ffe1ef;
+  --ground: #c8f0c8;
+  --ground-deep: #a9e2b8;
+  --cloud: #ffffff;
+  --text-on-sky: #5a4a6b;
+  --app-height: 100dvh; /* useViewport keeps this equal to the visible screen, so the keyboard never covers the toolbar */
+}
+
+:root[data-scene='sunny'] {
+  --sky-top: #aee0ff; --sky-mid: #fff0d4; --sky-bottom: #ffd3e6;
+  --ground: #c9f2b8; --ground-deep: #aee6a8;
+}
+:root[data-scene='hot'] {
+  --sky-top: #ffd6a5; --sky-mid: #ffc9c0; --sky-bottom: #ffb5d0;
+  --ground: #ffe6a8; --ground-deep: #ffd18a; --text-on-sky: #6b3f4f;
+}
+:root[data-scene='cloudy'] {
+  --sky-top: #d3dbf0; --sky-mid: #e4e4f3; --sky-bottom: #f4e5f0;
+  --ground: #cfe8d8; --ground-deep: #b8dcc8;
+}
+:root[data-scene='fog'] {
+  --sky-top: #e1e6ee; --sky-mid: #ebe9f1; --sky-bottom: #f5ebf1;
+  --ground: #d9e7e2; --ground-deep: #c8dcd6; --cloud: #f7f7fb;
+}
+:root[data-scene='rain'] {
+  --sky-top: #9fc0e8; --sky-mid: #bccdf0; --sky-bottom: #d9c9ef;
+  --ground: #b3dcc8; --ground-deep: #9bcdb8; --cloud: #dfe6f7;
+}
+:root[data-scene='storm'] {
+  --sky-top: #7f82c2; --sky-mid: #9d90cf; --sky-bottom: #c3a2d6;
+  --ground: #94bcb0; --ground-deep: #7fa99e; --cloud: #b9b3d9;
+  --text-on-sky: #ffffff;
+}
+:root[data-scene='snow'] {
+  --sky-top: #cfe7ff; --sky-mid: #e8f2ff; --sky-bottom: #fde4f1;
+  --ground: #f7fcff; --ground-deep: #dcecf7;
+}
+:root[data-scene='sunrise'] {
+  --sky-top: #8fa9ec; --sky-mid: #f0b9dc; --sky-bottom: #ffe0b0;
+  --cloud: #fff0f3; --text-on-sky: #4d3d66;
+}
+:root[data-scene='sunset'] {
+  --sky-top: #2f2c78; --sky-mid: #e8689a; --sky-bottom: #ffcf86;
+  --cloud: #f9b6c9; --text-on-sky: #ffffff;
+}
+/* Night skins for weather that would otherwise keep its daytime sky after dark */
+:root[data-daylight='night'][data-scene='cloudy'] {
+  --sky-top: #2e2f63; --sky-mid: #4a4880; --sky-bottom: #75689f;
+  --cloud: #6d6898; --text-on-sky: #ffffff;
+}
+:root[data-daylight='night'][data-scene='fog'] {
+  --sky-top: #3a3c68; --sky-mid: #5b5a88; --sky-bottom: #8a82ab;
+  --cloud: #8580ad; --text-on-sky: #ffffff;
+}
+:root[data-daylight='night'][data-scene='rain'] {
+  --sky-top: #262f5e; --sky-mid: #3f4a86; --sky-bottom: #6a6aa6;
+  --cloud: #5c6396; --text-on-sky: #ffffff;
+}
+:root[data-daylight='night'][data-scene='storm'] {
+  --sky-top: #1f1f4a; --sky-mid: #3a3474; --sky-bottom: #66549a;
+  --cloud: #4e4a80; --text-on-sky: #ffffff;
+}
+:root[data-daylight='night'][data-scene='snow'] {
+  --sky-top: #34447e; --sky-mid: #5767a3; --sky-bottom: #8c8cc4;
+  --cloud: #7e86bd; --text-on-sky: #ffffff;
+}
+:root[data-scene='night'] {
+  --sky-top: #34336f; --sky-mid: #564c9b; --sky-bottom: #9674bd;
+  --ground: #6f8fc4; --ground-deep: #5877ac; --cloud: #8a82c4;
+  --text-on-sky: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden; /* each pane scrolls on its own */
+  overscroll-behavior: none;
+  background: var(--sky-bottom);
+  font-family: var(--font-body);
+  color: var(--card-ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  font-family: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(255, 158, 193, 0.85);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* ------------------------------------------------------------------ */
+/* App shell: three panes side by side on wide screens, one at a time   */
+/* on a phone                                                          */
+/* ------------------------------------------------------------------ */
+.app {
+  position: relative;
+  height: var(--app-height);
+  overflow: hidden;
+}
+
+.app-panes {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+}
+
+.pane {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+
+.pane-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(90, 74, 107, 0.25) transparent;
+}
+
+/* The column holds the cards and the critter layer, so the critters scroll with their cards */
+.pane-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.pane-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-title {
+  margin: 4px 4px 0;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--text-on-sky);
+}
+
+/* Phones slide each screen in from the side it came from */
+@media (max-width: 899px) {
+  .app[data-direction='forward'] .pane {
+    animation: pane-in-forward 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .app[data-direction='back'] .pane {
+    animation: pane-in-back 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+
+@keyframes pane-in-forward {
+  from { opacity: 0; transform: translateX(28px); }
+}
+@keyframes pane-in-back {
+  from { opacity: 0; transform: translateX(-28px); }
+}
+
+@media (min-width: 900px) {
+  .pane-folders {
+    flex: 0 0 290px;
+    background: rgba(255, 255, 255, 0.3);
+    box-shadow: inset -1.5px 0 0 rgba(255, 255, 255, 0.7);
+  }
+  .pane-list {
+    flex: 0 0 360px;
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset -1.5px 0 0 rgba(255, 255, 255, 0.7);
+  }
+  .pane-folders .pane-column,
+  .pane-list .pane-column {
+    max-width: none;
+  }
+  .pane-editor .pane-column {
+    max-width: 820px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}

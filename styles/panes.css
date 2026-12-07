@@ -1,0 +1,235 @@
+/* ------------------------------------------------------------------ */
+/* Buttons, the search box and the bar along the bottom of each pane   */
+/* ------------------------------------------------------------------ */
+.round-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--card-ink);
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(90, 74, 107, 0.1);
+  transition: transform 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.round-button:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.round-button.small {
+  width: 34px;
+  height: 34px;
+}
+
+.round-button.small .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.round-button.is-danger {
+  color: var(--rose);
+  background: var(--rose-soft);
+}
+
+.text-button,
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--accent-deep);
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(90, 74, 107, 0.1);
+}
+
+.text-button.is-danger {
+  color: var(--rose);
+}
+
+.back-button {
+  padding-left: 8px;
+  max-width: 62%;
+}
+
+.back-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-button:active:not(:disabled),
+.back-button:active {
+  transform: scale(0.95);
+}
+
+/* ---------------------------------------------------------- search -- */
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--card-ink-soft);
+}
+
+.search-field > .icon {
+  position: absolute;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--card-ink);
+  font: 700 1rem var(--font-body); /* 16px stops iOS zooming on focus */
+  outline: none;
+  box-shadow: 0 4px 14px rgba(90, 74, 107, 0.1);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-input::placeholder {
+  color: var(--card-ink-soft);
+}
+
+.search-input:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 158, 193, 0.7);
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f0e8f6;
+  color: var(--card-ink-soft);
+  cursor: pointer;
+}
+
+.search-clear .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* -------------------------------------------------------- bottom bar -- */
+.pane-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  pointer-events: none; /* only the pills catch taps, the list shows through everywhere else */
+}
+
+.pane-bar > * {
+  pointer-events: auto;
+}
+
+/* A small see-through pill, like the page dots in the weather app */
+.bar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--card-ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(90, 74, 107, 0.16), inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
+}
+
+.bar-action {
+  cursor: pointer;
+  color: var(--accent-deep);
+  font-weight: 900;
+}
+
+.bar-action:active {
+  transform: scale(0.96);
+}
+
+.count-pill {
+  margin: 0 auto;
+  transform: translateX(28px); /* sits centred between the edge and the compose button */
+}
+
+.select-bar {
+  width: 100%;
+  justify-content: space-around;
+  padding: 0 8px;
+}
+
+.select-bar .text-button {
+  background: none;
+  box-shadow: none;
+}
+
+.compose-button {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffb7d3, #ff8fb8);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(255, 127, 174, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+  transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.compose-button .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.compose-button:active {
+  transform: scale(0.88) rotate(-8deg);
+}
+
+@media (hover: hover) {
+  .compose-button:hover {
+    transform: scale(1.08) rotate(-6deg);
+  }
+  .round-button:hover:not(:disabled) {
+    background: #fff;
+  }
+}

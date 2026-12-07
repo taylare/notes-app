@@ -1,0 +1,82 @@
+/* ------------------------------------------------------------------ */
+/* Weather effects: rain, snow, sparkles, mist, lightning             */
+/* ------------------------------------------------------------------ */
+.particle {
+  position: absolute;
+  left: var(--left);
+  top: var(--top);
+}
+
+.particle-snow {
+  top: -5%;
+  width: calc(9px * var(--size));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.9;
+  animation: snow-fall calc(var(--duration) * 1.6) linear var(--delay) infinite;
+}
+
+.particle-sparkle,
+.particle-stars {
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: twinkle calc(var(--duration) / 2) ease-in-out var(--delay) infinite;
+}
+
+.particle-sparkle {
+  width: calc(16px * var(--size));
+  height: calc(16px * var(--size));
+}
+
+.particle-stars {
+  width: calc(8px * var(--size));
+  height: calc(8px * var(--size));
+}
+
+.particle-petals {
+  top: -5%;
+  width: 10px;
+  height: 14px;
+  border-radius: 80% 0 80% 0;
+  background: #ffc9de;
+  animation: petal-fall calc(var(--duration) * 2) linear var(--delay) infinite;
+}
+
+.particle-mist {
+  left: -20%;
+  width: 140%;
+  height: 90px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  filter: blur(24px);
+  animation: mist-drift calc(var(--duration) * 3) ease-in-out var(--delay) infinite alternate;
+}
+
+@keyframes snow-fall {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(18px, 55vh); }
+  100% { transform: translate(-8px, 110vh); }
+}
+@keyframes petal-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(-60px, 110vh) rotate(300deg); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@keyframes mist-drift {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+/* Respect people who prefer calmer screens */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,73 @@
+/* ------------------------------------------------------------------ */
+/* Cards: smooth frosted pastel. By day little flowers gather at the   */
+/* bottom, and at night soft stars twinkle across the whole card.      */
+/* ------------------------------------------------------------------ */
+.card {
+  --critter-headroom: 72px; /* space above each card so critters can stand on it */
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), var(--card-surface));
+  color: var(--card-ink);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(90, 74, 107, 0.12), inset 0 0 0 1.5px rgba(255, 255, 255, 0.75);
+  transition: opacity 0.3s;
+}
+
+/* Everything inside sits above the decorations */
+.card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Day: a scattering of flowers that thickens towards the bottom, like the edge of a meadow */
+.card::before {
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27120%27%20height%3D%27120%27%20viewBox%3D%270%200%20120%20120%27%3E%3Cellipse%20cx%3D%2720%27%20cy%3D%2730%27%20rx%3D%272%27%20ry%3D%274.5%27%20fill%3D%27%23bfe6c4%27%20transform%3D%27rotate(-40%2020%2030)%27%2F%3E%3Cellipse%20cx%3D%2774%27%20cy%3D%2784%27%20rx%3D%272%27%20ry%3D%274.5%27%20fill%3D%27%23bfe6c4%27%20transform%3D%27rotate(35%2074%2084)%27%2F%3E%3Cellipse%20cx%3D%27104%27%20cy%3D%2734%27%20rx%3D%272%27%20ry%3D%274.5%27%20fill%3D%27%23bfe6c4%27%20transform%3D%27rotate(-30%20104%2034)%27%2F%3E%3Cg%20transform%3D%27translate(16%2022)%20scale(1)%27%3E%0A%20%20%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffc4dc%27%20transform%3D%27rotate(0)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffc4dc%27%20transform%3D%27rotate(72)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffc4dc%27%20transform%3D%27rotate(144)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffc4dc%27%20transform%3D%27rotate(216)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffc4dc%27%20transform%3D%27rotate(288)%27%2F%3E%0A%20%20%3Ccircle%20r%3D%272.8%27%20fill%3D%27%23ffe48a%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(70%2076)%20scale(0.85)%27%3E%0A%20%20%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23d9cbff%27%20transform%3D%27rotate(0)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23d9cbff%27%20transform%3D%27rotate(72)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23d9cbff%27%20transform%3D%27rotate(144)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23d9cbff%27%20transform%3D%27rotate(216)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23d9cbff%27%20transform%3D%27rotate(288)%27%2F%3E%0A%20%20%3Ccircle%20r%3D%272.8%27%20fill%3D%27%23ffe48a%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(100%2026)%20scale(0.7)%27%3E%0A%20%20%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffd3b4%27%20transform%3D%27rotate(0)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffd3b4%27%20transform%3D%27rotate(72)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffd3b4%27%20transform%3D%27rotate(144)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffd3b4%27%20transform%3D%27rotate(216)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23ffd3b4%27%20transform%3D%27rotate(288)%27%2F%3E%0A%20%20%3Ccircle%20r%3D%272.8%27%20fill%3D%27%23fff3b0%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(46%20104)%20scale(0.75)%27%3E%0A%20%20%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23bfe4ff%27%20transform%3D%27rotate(0)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23bfe4ff%27%20transform%3D%27rotate(72)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23bfe4ff%27%20transform%3D%27rotate(144)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23bfe4ff%27%20transform%3D%27rotate(216)%27%2F%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27-5%27%20rx%3D%273.4%27%20ry%3D%274.6%27%20fill%3D%27%23bfe4ff%27%20transform%3D%27rotate(288)%27%2F%3E%0A%20%20%3Ccircle%20r%3D%272.8%27%20fill%3D%27%23ffe48a%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2758%27%20cy%3D%2740%27%20r%3D%271.6%27%20fill%3D%27%23ffd0e2%27%2F%3E%3Ccircle%20cx%3D%27112%27%20cy%3D%2798%27%20r%3D%271.6%27%20fill%3D%27%23d9cbff%27%2F%3E%3C%2Fsvg%3E");
+  background-size: 120px 120px;
+  background-position: 6px 100%;
+  opacity: 0.7;
+  -webkit-mask-image: linear-gradient(180deg, transparent 45%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 45%, #000 100%);
+}
+
+/* After dark, whatever the weather, the cards take a soft lavender tint and fill with stars */
+:root[data-daylight='night'] .card {
+  background: linear-gradient(180deg, rgba(246, 242, 255, 0.86), rgba(233, 226, 252, 0.8));
+}
+
+:root[data-daylight='night'] .card::before {
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27130%27%20height%3D%27130%27%20viewBox%3D%270%200%20130%20130%27%3E%3Cpath%20d%3D%27M18%2014Q18%2020%2024%2020Q18%2020%2018%2026Q18%2020%2012%2020Q18%2020%2018%2014Z%27%20fill%3D%27%23c9b8ff%27%2F%3E%3Cpath%20d%3D%27M92%2059Q92%2064%2097%2064Q92%2064%2092%2069Q92%2064%2087%2064Q92%2064%2092%2059Z%27%20fill%3D%27%23ffd98a%27%2F%3E%3Cpath%20d%3D%27M54%20104Q54%20108%2058%20108Q54%20108%2054%20112Q54%20108%2050%20108Q54%20108%2054%20104Z%27%20fill%3D%27%23c9b8ff%27%2F%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2718%27%20r%3D%271.4%27%20fill%3D%27%23b9a7f0%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2776%27%20r%3D%271.2%27%20fill%3D%27%23ffd98a%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27112%27%20r%3D%271.4%27%20fill%3D%27%23b9a7f0%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%27118%27%20r%3D%271%27%20fill%3D%27%23b9a7f0%27%2F%3E%3C%2Fsvg%3E");
+  background-size: 130px 130px;
+  background-position: 0 0;
+  opacity: 0.85;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* A second layer of stars that slowly twinkles */
+:root[data-daylight='night'] .card::after {
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27130%27%20height%3D%27130%27%20viewBox%3D%270%200%20130%20130%27%3E%3Cpath%20d%3D%27M44%2036Q44%2040%2048%2040Q44%2040%2044%2044Q44%2040%2040%2040Q44%2040%2044%2036Z%27%20fill%3D%27%23ffd98a%27%2F%3E%3Cpath%20d%3D%27M112%2018.5Q112%2022%20115.5%2022Q112%2022%20112%2025.5Q112%2022%20108.5%2022Q112%2022%20112%2018.5Z%27%20fill%3D%27%23c9b8ff%27%2F%3E%3Cpath%20d%3D%27M16%2092.5Q16%2096%2019.5%2096Q16%2096%2016%2099.5Q16%2096%2012.5%2096Q16%2096%2016%2092.5Z%27%20fill%3D%27%23ffd98a%27%2F%3E%3Ccircle%20cx%3D%2788%27%20cy%3D%27100%27%20r%3D%271.3%27%20fill%3D%27%23ffd98a%27%2F%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%2776%27%20r%3D%271.1%27%20fill%3D%27%23c9b8ff%27%2F%3E%3C%2Fsvg%3E");
+  background-size: 130px 130px;
+  animation: card-twinkle 3.4s ease-in-out infinite;
+}
+
+@keyframes card-twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.95; }
+}
+
+/* Cards that critters stand on get headroom above them */
+.card[data-platform] {
+  margin-top: var(--critter-headroom);
+}

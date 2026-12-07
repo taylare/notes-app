@@ -1,0 +1,428 @@
+/* ------------------------------------------------------------------ */
+/* Folders, tags and the notes list                                    */
+/* ------------------------------------------------------------------ */
+.card-title {
+  margin: 6px 10px 6px;
+  grid-column: 1 / -1;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--card-ink-soft);
+}
+
+.note-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.list-footnote {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-on-sky);
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------ folders -- */
+.folder-card {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.folder-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+}
+
+/* A faint line between rows, inset so it does not touch the rounded edges */
+.folder-row + .folder-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1.5px;
+  background: rgba(139, 123, 155, 0.1);
+}
+
+.folder-row.is-active {
+  background: var(--accent-soft);
+}
+
+.folder-row.is-active::before,
+.folder-row.is-active + .folder-row::before {
+  opacity: 0;
+}
+
+.folder-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--card-ink);
+  font-size: 1.02rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-sprite {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px; /* a whole multiple of the sprite's 24 pixel grid keeps it crisp */
+}
+
+.folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-count {
+  font-weight: 800;
+  color: var(--card-ink-soft);
+}
+
+.folder-chevron {
+  width: 18px;
+  height: 18px;
+  color: #c9bdd6;
+}
+
+.folder-tools {
+  display: flex;
+  gap: 8px;
+  padding-right: 10px;
+}
+
+.tag-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: #c4407f;
+  font-size: 0.95rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.tag-chip span {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.tag-chip.is-active {
+  background: linear-gradient(180deg, #ffb7d3, #ff8fb8);
+  color: #fff;
+}
+
+/* -------------------------------------------------------------- notes -- */
+.note-card {
+  padding: 6px;
+}
+
+.note-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 0.2s, transform 0.2s;
+}
+
+/* A faint line between rows, inset so it does not touch the rounded edges */
+.note-row + .note-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1.5px;
+  background: rgba(139, 123, 155, 0.1);
+}
+
+/* No line next to the highlighted row, it already has its own shape */
+.note-row.is-active::before,
+.note-row.is-active + .note-row::before {
+  opacity: 0;
+}
+
+.note-item.is-active {
+  background: var(--accent-soft);
+}
+
+.note-item:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .note-item:hover:not(.is-active) {
+    background: rgba(255, 158, 193, 0.12);
+  }
+}
+
+.note-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-item-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: 1.02rem;
+  font-weight: 900;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinned-mark {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--accent-deep);
+  transform: rotate(35deg);
+}
+
+.note-item-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--card-ink-soft);
+}
+
+.note-item-stamp {
+  flex: none;
+  font-weight: 800;
+  color: var(--card-ink);
+  opacity: 0.8;
+}
+
+.note-item-snippet {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-item-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.folder-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--card-ink-soft);
+}
+
+.folder-label .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.note-item-thumb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.search-mark {
+  border-radius: 5px;
+  background: #fff3a8;
+  color: inherit;
+}
+
+/* Checklist progress: the pill fills up pink as items get ticked, then turns mint when all are done */
+.progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffc9de var(--progress), #f1ecf7 var(--progress));
+  color: #a24a78;
+  font-size: 0.74rem;
+  font-weight: 900;
+}
+
+.progress-chip .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3.4;
+}
+
+.progress-chip.is-complete {
+  background: #bdf0d4;
+  color: #2f7a57;
+}
+
+/* Little round buttons that appear on each row while selecting notes */
+.select-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  color: transparent;
+  transition: background 0.2s, transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.select-dot .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3.4;
+}
+
+.select-dot.is-on {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.1);
+}
+
+/* ------------------------------------------------------------ gallery -- */
+.note-card.is-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 12px;
+}
+
+.note-tile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 150px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6px 16px rgba(90, 74, 107, 0.08), inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+
+.note-tile.is-active {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2.5px #ffb3d0;
+}
+
+.tile-thumb {
+  width: 100%;
+  height: 70px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.tile-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.98rem;
+  font-weight: 900;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tile-lines {
+  flex: 1;
+  overflow: hidden;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--card-ink-soft);
+}
+
+.tile-lines p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--card-ink-soft);
+}
+
+.note-tile .select-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* -------------------------------------------------------------- empty -- */
+.empty-card,
+.empty-paper {
+  padding: 30px 22px 26px;
+  text-align: center;
+}
+
+.empty-paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.empty-title {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.empty-hint {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--card-ink-soft);
+}
+
+.empty-hint.inline {
+  margin: 14px;
+  text-align: center;
+}
