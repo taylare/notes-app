@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import Icon from './Icon.jsx';
 import { formatDue } from '../utils/dates.js';
-import { parseQuickAdd } from '../utils/quickAdd.js';
+import { parsePastedList, parseQuickAdd } from '../utils/quickAdd.js';
 import { MAX_TITLE_LENGTH } from '../utils/reminders.js';
 
 /**
@@ -25,6 +25,15 @@ export default function QuickAdd({ onAdd }) {
     setText('');
   };
 
+  /** A multi-line paste (a checklist from Notes, say) becomes one reminder per line */
+  const handlePaste = (event) => {
+    const pastedItems = parsePastedList(event.clipboardData.getData('text'));
+    if (pastedItems.length === 0) return;
+    event.preventDefault();
+    pastedItems.forEach((item) => onAdd(item));
+    setText('');
+  };
+
   return (
     <form className="quick-add" onSubmit={submit}>
       <span className="quick-add-plus" aria-hidden="true">
@@ -36,6 +45,7 @@ export default function QuickAdd({ onAdd }) {
           value={text}
           maxLength={MAX_TITLE_LENGTH}
           onChange={(event) => setText(event.target.value)}
+          onPaste={handlePaste}
           placeholder="New Reminder"
           aria-label="New reminder"
           enterKeyHint="done"

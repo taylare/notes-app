@@ -121,3 +121,20 @@ export function parseQuickAdd(input, now = new Date()) {
   result.title = title;
   return result;
 }
+
+// Bullets, checkboxes and numbering that Notes (or any app) puts in front of each copied line
+const LIST_MARKER = /^\s*(?:[-*•◦▪‣☐☑✓✔○●]|\[[ xX]?\]|\d+[.)])\s+(?:\[[ xX]?\]\s+)?/;
+
+/**
+ * Splits pasted text into one parsed reminder per line, so a checklist copied from the Notes app
+ * becomes a list of reminders. Returns an empty array when the text is a single line, so the
+ * caller can let a normal paste through. Each line still understands "tomorrow 5pm #tag !!".
+ */
+export function parsePastedList(text, now = new Date()) {
+  const lines = String(text)
+    .split(/\r?\n/)
+    .map((line) => line.replace(LIST_MARKER, '').trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+  return lines.map((line) => parseQuickAdd(line.slice(0, 200), now)).filter((parsed) => parsed.title);
+}
