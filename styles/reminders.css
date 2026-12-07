@@ -1663,8 +1663,12 @@ body .style-title {
   font-size: 1.3rem;
 }
 
-/* With the count pill gone, the add button stays in the right corner */
+/* The Add heading pill sits on the left, the add button on the right */
 .pane-list .pane-bar {
+  justify-content: space-between;
+}
+
+.pane-list .pane-bar:not(:has(.bar-pill)) {
   justify-content: flex-end;
 }
 
@@ -1691,4 +1695,13 @@ body .app-title {
     2.77px -1.15px 0 var(--title-outline),
     0 5px 14px rgba(40, 20, 80, 0.28);
   padding: 4px 4px 6px; /* room so the outline is never clipped */
+}
+
+/* A heading is a name (like a person on a presents list), so it reads as a real title, not a tiny label */
+body .card-title.is-heading {
+  text-transform: none;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+  color: var(--card-ink, #5a4a6b);
+  opacity: 1;
 }

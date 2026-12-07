@@ -596,6 +596,7 @@ export default function App() {
             onDelete={deleteReminder}
             onQuickAdd={quickAdd}
             onHeadingMenu={openHeadingMenu}
+            onNewHeading={() => setSheet({ type: 'heading', listId: effectiveScope })}
             onNewReminder={newReminder}
             listActions={listActions}
             cast={listCast}

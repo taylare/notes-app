@@ -46,6 +46,7 @@ export default function ListPane({
   onDelete,
   onQuickAdd,
   onHeadingMenu,
+  onNewHeading,
   onNewReminder,
   listActions,
   cast,
@@ -188,6 +189,13 @@ export default function ListPane({
       {confettiKey > 0 && <Confetti key={confettiKey} />}
 
       <footer className="pane-bar">
+        {/* A heading splits a list into boxes, like one per person on a presents list */}
+        {!isCompletedView && !isSmart && (
+          <button type="button" className="bar-pill bar-action" onClick={onNewHeading}>
+            <Icon name="heading" />
+            Add heading
+          </button>
+        )}
         {!isCompletedView && (
           <button type="button" className="compose-button" onClick={onNewReminder} aria-label="New reminder with details">
             <Icon name="plus" />
