@@ -5,7 +5,8 @@ import PixelItem from './PixelItem.jsx';
 import { DANCER_COLORWAYS } from './critterCasts.js';
 import useSwipeReveal from '../hooks/useSwipeReveal.js';
 import { formatDue, isOverdue, todayKey } from '../utils/dates.js';
-import { isPinnedLater } from '../utils/reminders.js';
+import { MAX_TITLE_LENGTH, isPinnedLater } from '../utils/reminders.js';
+import { vkField } from '../utils/virtualKeyboard.js';
 import { accentOf } from '../utils/lists.js';
 
 const CHECK_SHOW_MS = 1150; // long enough for the little sprite to draw the line and hop away
@@ -29,11 +30,15 @@ export default function ReminderRow({
   isActive,
   onToggle,
   onOpen,
+  onRename,
   onMenu,
   onDelete,
 }) {
   const swipe = useSwipeReveal({ isEnabled: Boolean(onDelete), openPx: SWIPE_OPEN_PX });
   const [show, setShow] = useState(null); // 'checked' or 'unchecked' while an animation plays
+  const [isEditing, setIsEditing] = useState(false); // the title is a text field while it is being edited
+  const [draft, setDraft] = useState('');
+  const skipCommitRef = useRef(false); // Escape cancels, so the blur that follows must not save
   const longPressRef = useRef(0);
   const showTimerRef = useRef(0);
 
@@ -65,6 +70,23 @@ export default function ReminderRow({
     longPressRef.current = setTimeout(() => openMenuAt(clientX, clientY), LONG_PRESS_MS);
   };
   const cancelLongPress = () => clearTimeout(longPressRef.current);
+
+  /** Tapping the title edits it right here; the info button opens the full details */
+  const startEditing = () => {
+    setDraft(reminder.title);
+    setIsEditing(true);
+  };
+
+  const commitEdit = () => {
+    setIsEditing(false);
+    if (skipCommitRef.current) {
+      skipCommitRef.current = false;
+      return;
+    }
+    const title = draft.trim();
+    // An empty title is not saved, so the old one stays
+    if (title && title !== reminder.title) onRename(reminder, title);
+  };
 
   const notes = firstLine(reminder.notes);
   const isWaiting = isPinnedLater(reminder, todayKey()); // pinned for a day that has not come yet
@@ -123,15 +145,47 @@ export default function ReminderRow({
         />
       </label>
 
-      <button type="button" className="reminder-body" onClick={() => {
+      <div
+        role="button"
+        tabIndex={0}
+        className="reminder-body"
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !isEditing) (onRename ? startEditing : () => onOpen(reminder))();
+        }}
+        onClick={() => {
           // A swipe that ends on the row is not a tap, and a tap on an open row just closes it
           if (swipe.wasSwipe()) return;
           if (swipe.offset !== 0) swipe.close();
+          else if (isEditing) return;
+          else if (onRename) startEditing();
           else onOpen(reminder);
-        }}>
+        }}
+      >
         <span className="reminder-title">
           {reminder.priority > 0 && <span className="reminder-priority">{'!'.repeat(reminder.priority)} </span>}
-          {reminder.title}
+          {isEditing ? (
+            <input
+              className="reminder-edit-input"
+              value={draft}
+              autoFocus
+              maxLength={MAX_TITLE_LENGTH}
+              aria-label="Edit title"
+              enterKeyHint="done"
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={commitEdit}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+                if (event.key === 'Escape') {
+                  skipCommitRef.current = true;
+                  event.currentTarget.blur();
+                }
+              }}
+              onFocus={(event) => event.currentTarget.setSelectionRange(draft.length, draft.length)}
+              {...vkField}
+            />
+          ) : (
+            reminder.title
+          )}
           {/* A tiny sprite rides the line as it is drawn across the words, pencil in hand */}
           {show === 'checked' && (
             <span className="strike-sprite" aria-hidden="true">
@@ -177,7 +231,14 @@ export default function ReminderRow({
           ))}
           {listName && <span className="reminder-chip is-list">{listName}</span>}
         </span>
-      </button>
+      </div>
+
+      {/* Details: dates, notes, subtasks, headings and the rest live behind this button */}
+      {onRename && (
+        <button type="button" className="reminder-info" aria-label={`Details for ${reminder.title}`} onClick={() => !swipe.wasSwipe() && onOpen(reminder)}>
+          <Icon name="info" />
+        </button>
+      )}
     </div>
   );
 

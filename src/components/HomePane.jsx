@@ -109,6 +109,7 @@ export default function HomePane({
   onNewReminder,
   onToggle,
   onOpen,
+  onRename,
   onMenu,
   onDelete,
   listNameOf,
@@ -159,6 +160,7 @@ export default function HomePane({
                     listName={listNameOf(reminder)}
                     onToggle={handleToggle}
                     onOpen={onOpen}
+                    onRename={onRename}
                     onMenu={onMenu}
                     onDelete={onDelete}
                   />

@@ -9,7 +9,7 @@ import { vkSubmitField } from '../utils/virtualKeyboard.js';
  * The "New Reminder" line at the bottom of a list. Typing "Call mum tomorrow 5pm #family !!"
  * shows what was understood under the box, and Enter adds it and stays ready for the next one.
  */
-export default function QuickAdd({ onAdd }) {
+export default function QuickAdd({ onAdd, noun = 'Reminder' }) {
   const [text, setText] = useState('');
   const parsed = useMemo(() => parseQuickAdd(text), [text]);
 
@@ -19,11 +19,15 @@ export default function QuickAdd({ onAdd }) {
     ...parsed.tags.map((tag) => `#${tag}`),
   ].filter(Boolean);
 
-  const submit = (event) => {
-    event.preventDefault();
+  const addCurrent = () => {
     if (!text.trim()) return;
     onAdd(parsed);
     setText('');
+  };
+
+  const submit = (event) => {
+    event.preventDefault();
+    addCurrent();
   };
 
   /** A multi-line paste (a checklist from Notes, say) becomes one reminder per line */
@@ -47,8 +51,9 @@ export default function QuickAdd({ onAdd }) {
           maxLength={MAX_TITLE_LENGTH}
           onChange={(event) => setText(event.target.value)}
           onPaste={handlePaste}
-          placeholder="New Reminder"
-          aria-label="New reminder"
+          onBlur={addCurrent} // moving out of the field adds what was typed, nothing is lost
+          placeholder={`New ${noun}`}
+          aria-label={`New ${noun.toLowerCase()}`}
           enterKeyHint="done"
           autoComplete="off"
           {...vkSubmitField}

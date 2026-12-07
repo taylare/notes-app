@@ -343,6 +343,9 @@ export default function App() {
     [actions, showToast],
   );
 
+  /** Inline edit from a row: only the title changes */
+  const renameReminder = useCallback((reminder, title) => actions.updateReminder(reminder.id, { title }), [actions]);
+
   const openReminder = useCallback((reminder) => setSheet({ type: 'reminder', id: reminder.id }), []);
   const newReminder = useCallback(() => setSheet({ type: 'reminder', id: null, defaults: defaultsForScope() }), [defaultsForScope]);
 
@@ -562,6 +565,7 @@ export default function App() {
             onNewReminder={newReminder}
             onToggle={handleToggle}
             onOpen={openReminder}
+            onRename={renameReminder}
             onMenu={openReminderMenu}
             onDelete={deleteReminder}
             listNameOf={listNameOf}
@@ -596,6 +600,8 @@ export default function App() {
             onDelete={deleteReminder}
             onQuickAdd={quickAdd}
             onHeadingMenu={openHeadingMenu}
+            noun={isSmartView || effectiveScope === DEFAULT_LIST ? 'Reminder' : 'Item'}
+            onRename={renameReminder}
             onNewHeading={() => setSheet({ type: 'heading', listId: effectiveScope })}
             onNewReminder={newReminder}
             listActions={listActions}
@@ -611,6 +617,7 @@ export default function App() {
           key={sheet.id ?? 'new'}
           reminder={editing}
           defaults={sheet.defaults}
+          noun={sheet.defaults?.listId && sheet.defaults.listId !== DEFAULT_LIST ? 'Item' : 'Reminder'}
           lists={lists}
           headings={headings}
           subtasks={editing ? sortReminders(reminders.filter((reminder) => reminder.parentId === editing.id), 'created') : []}

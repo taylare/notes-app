@@ -47,6 +47,8 @@ export default function ListPane({
   onQuickAdd,
   onHeadingMenu,
   onNewHeading,
+  onRename,
+  noun = 'Reminder', // lists other than Reminders hold items, not reminders
   onNewReminder,
   listActions,
   cast,
@@ -110,12 +112,12 @@ export default function ListPane({
           <div className="list-heading">
             <ListSprite color={color} icon={icon} />
             <h1 className="app-title">{title}</h1>
-            <span className="list-count" aria-label={`${totalCount} reminders`}>
+            <span className="list-count" aria-label={`${totalCount} ${noun.toLowerCase()}s`}>
               {totalCount}
             </span>
           </div>
 
-          <SearchField value={query} onChange={onQuery} placeholder="Search reminders" />
+          <SearchField value={query} onChange={onQuery} placeholder={`Search ${noun.toLowerCase()}s`} />
 
           {isEmpty ? (
             <div className="card reminder-card" data-platform>
@@ -132,7 +134,7 @@ export default function ListPane({
                   </p>
                 </>
               )}
-              {canAdd && !query && <QuickAdd onAdd={(parsed) => onQuickAdd(parsed, null)} />}
+              {canAdd && !query && <QuickAdd noun={noun} onAdd={(parsed) => onQuickAdd(parsed, null)} />}
             </div>
           ) : (
             sections.map((section, index) => (
@@ -168,13 +170,14 @@ export default function ListPane({
                       subtaskProgress={depth === 0 ? progressFor(reminder, allReminders) : null}
                       onToggle={handleToggle}
                       onOpen={onOpen}
+                      onRename={onRename}
                       onMenu={onMenu}
                       onDelete={onDelete}
                     />
                   ))}
                   {/* With headings, every section can take a new reminder under its own heading */}
                   {canAdd && !query && (hasHeadings ? true : index === lastIndex) && (
-                    <QuickAdd onAdd={(parsed) => onQuickAdd(parsed, section.headingId ?? null)} />
+                    <QuickAdd noun={noun} onAdd={(parsed) => onQuickAdd(parsed, section.headingId ?? null)} />
                   )}
                 </div>
               </div>
@@ -197,7 +200,7 @@ export default function ListPane({
           </button>
         )}
         {!isCompletedView && (
-          <button type="button" className="compose-button" onClick={onNewReminder} aria-label="New reminder with details">
+          <button type="button" className="compose-button" onClick={onNewReminder} aria-label={`New ${noun.toLowerCase()} with details`}>
             <Icon name="plus" />
           </button>
         )}

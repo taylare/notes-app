@@ -47,6 +47,7 @@ export default function ReminderSheet({
   defaults,
   lists,
   headings = [],
+  noun = 'Reminder',
   subtasks,
   onSave,
   onDelete,
@@ -121,7 +122,7 @@ export default function ReminderSheet({
   ];
 
   return (
-    <Sheet title={reminder ? 'Details' : 'New reminder'} onClose={onClose} focusFirstField={false}>
+    <Sheet title={reminder ? 'Details' : `New ${noun.toLowerCase()}`} onClose={onClose} focusFirstField={false}>
       <form onSubmit={submit} className="reminder-form">
         {/* What it is */}
         <div className="form-card">

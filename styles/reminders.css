@@ -1705,3 +1705,58 @@ body .card-title.is-heading {
   color: var(--card-ink, #5a4a6b);
   opacity: 1;
 }
+
+/* ------------------------------------------------ edit in place -- */
+.reminder-edit-input {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 8px;
+  margin: -2px -8px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent, #ff9fb0) 12%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent, #ff9fb0) 55%, white);
+  font: inherit;
+  color: var(--card-ink, #5a4a6b);
+  outline: none;
+}
+
+div.reminder-body {
+  cursor: text;
+}
+
+/* A quiet round button on the right of each row opens the full details */
+.reminder-info {
+  flex: none;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: color-mix(in srgb, var(--card-ink, #5a4a6b) 55%, transparent);
+  cursor: pointer;
+}
+
+.reminder-info .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.reminder-info:active {
+  background: color-mix(in srgb, var(--accent, #ff9fb0) 18%, white);
+}
+
+/* ------------------------------------------------ far down a long list -- */
+/* Anything scrolled or focused stays clear of the floating buttons at the top and bottom */
+.pane-scroll {
+  scroll-padding: 84px 0 130px;
+}
+
+/* While typing, the floating Add heading and + buttons step aside so they never cover the field */
+:root[data-vk='open'] .pane-bar {
+  display: none;
+}
