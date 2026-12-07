@@ -530,11 +530,10 @@ function buildSprite2({ colorway, accessories, tint }) {
   // The game's soft white shine on the lower left of the body
   points(layer, mix(body, WHITE, 0.65), [6, 25], [7, 25], [6, 26]);
 
-  // Small round eyes: a 4 by 4 black circle with one sparkle inside, so it keeps a black rim all round
+  // Plain dark round eyes, like Jelly Jump: a 4 by 4 circle with no white in it
   [7, 13].forEach((left) => {
     fillRect(layer, left, 19, 4, 4, INK);
     [[0, 0], [3, 0], [0, 3], [3, 3]].forEach(([cornerX, cornerY]) => plot(layer, left + cornerX, 19 + cornerY, null));
-    plot(layer, left + 1, 20, WHITE);
   });
   points(layer, cheek, [4, 23], [5, 23], [4, 24], [5, 24], [18, 23], [19, 23], [18, 24], [19, 24]);
   parts.push(outlined(layer, colors.outline));
