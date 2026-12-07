@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useSwipeReveal from '../hooks/useSwipeReveal.js';
 import Icon from './Icon.jsx';
 import CritterStage from './CritterStage.jsx';
 import ListSprite from './ListSprite.jsx';
@@ -20,28 +21,70 @@ function SmartTile({ list, count, isActive, onSelect }) {
   );
 }
 
+const SWIPE_OPEN_PX = 92; // how far a row slides to show its Delete button
+
+/**
+ * One list. Swipe it to the left to reveal a Delete button, like in Apple's Reminders. The built in
+ * list cannot be deleted, so it does not swipe. In Edit mode the buttons show on the row instead.
+ */
 function ListRow({ list, count, isActive, isEditing, onSelect, onEdit, onDelete }) {
   const canChange = isEditing && !list.isSystem;
+  const canSwipe = !isEditing && !list.isSystem;
+  const swipe = useSwipeReveal({ isEnabled: canSwipe, openPx: SWIPE_OPEN_PX });
+  const { offset } = swipe;
+
+  const handleOpen = () => {
+    // A swipe that ends on the row is not a tap, and a tap on an open row just closes it
+    if (swipe.wasSwipe()) return;
+    if (offset !== 0) {
+      swipe.close();
+      return;
+    }
+    onSelect(list.id);
+  };
 
   return (
     <li className={`list-row ${isActive ? 'is-active' : ''}`}>
-      <button type="button" className="list-main" onClick={() => onSelect(list.id)} aria-current={isActive ? 'true' : undefined}>
-        <ListSprite color={list.color} icon={list.icon} />
-        <span className="list-name">{list.name}</span>
-        {!canChange && <span className="list-row-count">{count}</span>}
-        {!isEditing && <Icon name="chevron" className="list-chevron" />}
-      </button>
-
-      {canChange && (
-        <span className="list-tools">
-          <button type="button" className="round-button small" onClick={() => onEdit(list)} aria-label={`Edit ${list.name}`}>
-            <Icon name="edit" />
-          </button>
-          <button type="button" className="round-button small is-danger" onClick={() => onDelete(list)} aria-label={`Delete ${list.name}`}>
-            <Icon name="trash" />
-          </button>
-        </span>
+      {canSwipe && (
+        <button
+          type="button"
+          className="list-swipe-delete"
+          style={{ opacity: Math.min(1, -offset / 40) }}
+          tabIndex={offset === 0 ? -1 : 0}
+          aria-label={`Delete ${list.name}`}
+          onClick={() => {
+            onDelete(list);
+            swipe.close();
+          }}
+        >
+          <Icon name="trash" />
+          <span>Delete</span>
+        </button>
       )}
+
+      <div
+        className={`list-row-front ${swipe.isDragging ? 'is-dragging' : ''}`}
+        style={{ transform: `translateX(${offset}px)` }}
+        {...swipe.bind}
+      >
+        <button type="button" className="list-main" onClick={handleOpen} aria-current={isActive ? 'true' : undefined}>
+          <ListSprite color={list.color} icon={list.icon} />
+          <span className="list-name">{list.name}</span>
+          {!canChange && <span className="list-row-count">{count}</span>}
+          {!isEditing && <Icon name="chevron" className="list-chevron" />}
+        </button>
+
+        {canChange && (
+          <span className="list-tools">
+            <button type="button" className="round-button small" onClick={() => onEdit(list)} aria-label={`Edit ${list.name}`}>
+              <Icon name="edit" />
+            </button>
+            <button type="button" className="round-button small is-danger" onClick={() => onDelete(list)} aria-label={`Delete ${list.name}`}>
+              <Icon name="trash" />
+            </button>
+          </span>
+        )}
+      </div>
     </li>
   );
 }
@@ -67,6 +110,7 @@ export default function HomePane({
   onToggle,
   onOpen,
   onMenu,
+  onDelete,
   listNameOf,
   listColorOf,
   cast,
@@ -116,6 +160,7 @@ export default function HomePane({
                     onToggle={handleToggle}
                     onOpen={onOpen}
                     onMenu={onMenu}
+                    onDelete={onDelete}
                   />
                 ))}
               </div>

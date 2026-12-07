@@ -1339,3 +1339,102 @@ body .sheet {
 :root[data-keyboard='open'] .form-extra {
   padding-bottom: 8px;
 }
+
+/* ------------------------------------------- swipe to delete a list -- */
+.list-row {
+  overflow: hidden;
+}
+
+.list-row-front {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  touch-action: pan-y; /* the page still scrolls up and down, sideways belongs to the swipe */
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.list-row-front.is-dragging {
+  transition: none;
+}
+
+.list-swipe-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 84px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ff9fb0, #ff7a95);
+  color: #fff;
+  font: 900 0.8rem var(--font-body);
+  cursor: pointer;
+}
+
+.list-swipe-delete .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ------------------------------------------- swipe to delete a reminder -- */
+/* Each row sits in a wrapper that clips the Delete button waiting behind it. The separator lines
+   keyed off neighbouring rows, so they are repeated here for rows inside wrappers. */
+.reminder-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.reminder-swipe .reminder-row {
+  touch-action: pan-y; /* the page still scrolls up and down, sideways belongs to the swipe */
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.reminder-swipe.is-dragging .reminder-row {
+  transition: none;
+}
+
+.reminder-swipe + .reminder-swipe > .reminder-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 46px;
+  right: 8px;
+  height: 1.5px;
+  background: rgba(139, 123, 155, 0.1);
+}
+
+.reminder-swipe + .reminder-swipe > .reminder-row.is-subtask::before,
+.reminder-swipe:has(> .reminder-row.is-subtask) + .reminder-swipe > .reminder-row::before {
+  left: 78px;
+}
+
+.reminder-swipe-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 84px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ff9fb0, #ff7a95);
+  color: #fff;
+  font: 900 0.8rem var(--font-body);
+  cursor: pointer;
+}
+
+.reminder-swipe-delete .icon {
+  width: 20px;
+  height: 20px;
+}

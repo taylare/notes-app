@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
+import useSwipeReveal from '../hooks/useSwipeReveal.js';
 import { formatDue, isOverdue } from '../utils/dates.js';
 import { accentOf } from '../utils/lists.js';
 
 const CHECK_SHOW_MS = 1000;
 const UNCHECK_SHOW_MS = 500;
 const LONG_PRESS_MS = 520;
+const SWIPE_OPEN_PX = 92; // how far the row slides to show its Delete button
 
 /** Only the first line of the notes shows under the title. */
 const firstLine = (text) => text.split('\n').find((line) => line.trim()) ?? '';
@@ -24,7 +26,9 @@ export default function ReminderRow({
   onToggle,
   onOpen,
   onMenu,
+  onDelete,
 }) {
+  const swipe = useSwipeReveal({ isEnabled: Boolean(onDelete), openPx: SWIPE_OPEN_PX });
   const [show, setShow] = useState(null); // 'checked' or 'unchecked' while an animation plays
   const longPressRef = useRef(0);
   const showTimerRef = useRef(0);
@@ -68,20 +72,32 @@ export default function ReminderRow({
     .filter(Boolean)
     .join(' ');
 
-  return (
+  const row = (
     <div
       className={classes}
-      style={{ '--box-color': accent ?? accentOf('spritePink') }}
       data-reminder-id={reminder.id}
       onContextMenu={(event) => {
         event.preventDefault();
         openMenuAt(event.clientX, event.clientY);
       }}
-      onPointerDown={startLongPress}
-      onPointerUp={cancelLongPress}
+      style={{ '--box-color': accent ?? accentOf('spritePink'), transform: `translateX(${swipe.offset}px)` }}
+      onPointerDown={(event) => {
+        swipe.bind.onPointerDown(event);
+        startLongPress(event);
+      }}
+      onPointerUp={(event) => {
+        swipe.bind.onPointerUp(event);
+        cancelLongPress();
+      }}
       onPointerLeave={cancelLongPress}
-      onPointerCancel={cancelLongPress}
-      onPointerMove={cancelLongPress}
+      onPointerCancel={(event) => {
+        swipe.bind.onPointerCancel(event);
+        cancelLongPress();
+      }}
+      onPointerMove={(event) => {
+        swipe.bind.onPointerMove(event);
+        cancelLongPress();
+      }}
     >
       <label className="reminder-check">
         <input
@@ -92,7 +108,12 @@ export default function ReminderRow({
         />
       </label>
 
-      <button type="button" className="reminder-body" onClick={() => onOpen(reminder)}>
+      <button type="button" className="reminder-body" onClick={() => {
+          // A swipe that ends on the row is not a tap, and a tap on an open row just closes it
+          if (swipe.wasSwipe()) return;
+          if (swipe.offset !== 0) swipe.close();
+          else onOpen(reminder);
+        }}>
         <span className="reminder-title">
           {reminder.priority > 0 && <span className="reminder-priority">{'!'.repeat(reminder.priority)} </span>}
           {reminder.title}
@@ -125,6 +146,25 @@ export default function ReminderRow({
           {listName && <span className="reminder-chip is-list">{listName}</span>}
         </span>
       </button>
+    </div>
+  );
+
+  if (!onDelete) return row;
+
+  return (
+    <div className={`reminder-swipe ${swipe.isDragging ? 'is-dragging' : ''}`}>
+      <button
+        type="button"
+        className="reminder-swipe-delete"
+        style={{ opacity: Math.min(1, -swipe.offset / 40) }}
+        tabIndex={swipe.offset === 0 ? -1 : 0}
+        aria-label={`Delete ${reminder.title}`}
+        onClick={() => onDelete(reminder)}
+      >
+        <Icon name="trash" />
+        <span>Delete</span>
+      </button>
+      {row}
     </div>
   );
 }

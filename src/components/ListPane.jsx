@@ -43,6 +43,7 @@ export default function ListPane({
   onToggle,
   onOpen,
   onMenu,
+  onDelete,
   onQuickAdd,
   onNewReminder,
   listActions,
@@ -151,6 +152,7 @@ export default function ListPane({
                       onToggle={handleToggle}
                       onOpen={onOpen}
                       onMenu={onMenu}
+                      onDelete={onDelete}
                     />
                   ))}
                   {index === lastIndex && canAdd && !query && <QuickAdd onAdd={onQuickAdd} />}

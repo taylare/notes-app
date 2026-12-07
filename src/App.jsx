@@ -64,13 +64,6 @@ function matchesQuery(reminder, query) {
   return words.every((word) => haystack.includes(word));
 }
 
-/** The cat takes a nap when there is nothing to look at yet. */
-function sleepyCast(cast) {
-  return cast.map((member) =>
-    member.creature === 'cat' ? { ...member, id: `${member.id}-zzz`, eyes: 'sleepy', idleMotion: 'sleep' } : member,
-  );
-}
-
 /** A backup file is untrusted, so everything is rebuilt with only the fields the app understands. */
 function readBackup(text) {
   const data = JSON.parse(text);
@@ -511,7 +504,7 @@ export default function App() {
 
   // ------------------------------------------------------------ critters --
   const castFor = (name) => (prefs.critters ? CASTS[name] : []);
-  const listCast = sections.length === 0 ? sleepyCast(castFor('list')) : castFor('list');
+  const listCast = castFor('list');
 
   // --------------------------------------------------------------- view --
   const showHome = isWide || screen === 'home';
@@ -541,6 +534,7 @@ export default function App() {
             onToggle={handleToggle}
             onOpen={openReminder}
             onMenu={openReminderMenu}
+            onDelete={deleteReminder}
             listNameOf={listNameOf}
             listColorOf={listColorOf}
             cast={castFor('home')}
@@ -570,6 +564,7 @@ export default function App() {
             onToggle={handleToggle}
             onOpen={openReminder}
             onMenu={openReminderMenu}
+            onDelete={deleteReminder}
             onQuickAdd={quickAdd}
             onNewReminder={newReminder}
             listActions={listActions}
