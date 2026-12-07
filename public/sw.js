@@ -30,7 +30,8 @@ self.addEventListener('fetch', (event) => {
   // and fall back to the saved copy when there is no connection
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      // no-cache skips the browser's own saved copy, so a fresh deploy is never hidden for minutes
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put('./', copy));
