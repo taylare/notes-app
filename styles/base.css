@@ -29,6 +29,7 @@
   --ground-deep: #a9e2b8;
   --cloud: #ffffff;
   --text-on-sky: #5a4a6b;
+  --title-outline: rgba(255, 255, 255, 0.92); /* outline colour for titles on the sky, deep purple on night skies */
   --app-height: 100dvh; /* useViewport keeps this equal to the visible screen, so the keyboard never covers the toolbar */
 }
 
@@ -55,7 +56,7 @@
 :root[data-scene='storm'] {
   --sky-top: #7f82c2; --sky-mid: #9d90cf; --sky-bottom: #c3a2d6;
   --ground: #94bcb0; --ground-deep: #7fa99e; --cloud: #b9b3d9;
-  --text-on-sky: #ffffff;
+  --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 :root[data-scene='snow'] {
   --sky-top: #cfe7ff; --sky-mid: #e8f2ff; --sky-bottom: #fde4f1;
@@ -67,33 +68,33 @@
 }
 :root[data-scene='sunset'] {
   --sky-top: #2f2c78; --sky-mid: #e8689a; --sky-bottom: #ffcf86;
-  --cloud: #f9b6c9; --text-on-sky: #ffffff;
+  --cloud: #f9b6c9; --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 /* Night skins for weather that would otherwise keep its daytime sky after dark */
 :root[data-daylight='night'][data-scene='cloudy'] {
   --sky-top: #2e2f63; --sky-mid: #4a4880; --sky-bottom: #75689f;
-  --cloud: #6d6898; --text-on-sky: #ffffff;
+  --cloud: #6d6898; --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 :root[data-daylight='night'][data-scene='fog'] {
   --sky-top: #3a3c68; --sky-mid: #5b5a88; --sky-bottom: #8a82ab;
-  --cloud: #8580ad; --text-on-sky: #ffffff;
+  --cloud: #8580ad; --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 :root[data-daylight='night'][data-scene='rain'] {
   --sky-top: #262f5e; --sky-mid: #3f4a86; --sky-bottom: #6a6aa6;
-  --cloud: #5c6396; --text-on-sky: #ffffff;
+  --cloud: #5c6396; --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 :root[data-daylight='night'][data-scene='storm'] {
   --sky-top: #1f1f4a; --sky-mid: #3a3474; --sky-bottom: #66549a;
-  --cloud: #4e4a80; --text-on-sky: #ffffff;
+  --cloud: #4e4a80; --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 :root[data-daylight='night'][data-scene='snow'] {
   --sky-top: #34447e; --sky-mid: #5767a3; --sky-bottom: #8c8cc4;
-  --cloud: #7e86bd; --text-on-sky: #ffffff;
+  --cloud: #7e86bd; --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 :root[data-scene='night'] {
   --sky-top: #34336f; --sky-mid: #564c9b; --sky-bottom: #9674bd;
   --ground: #6f8fc4; --ground-deep: #5877ac; --cloud: #8a82c4;
-  --text-on-sky: #ffffff;
+  --text-on-sky: #ffffff; --title-outline: #3b2a66;
 }
 
 * {
