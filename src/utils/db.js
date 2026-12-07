@@ -65,3 +65,18 @@ export async function saveState(state) {
     }
   }
 }
+
+/**
+ * Asks the browser to keep this app's data permanently, so it is not cleared when the device runs
+ * low on space. Installed home screen apps are usually granted this straight away.
+ * Resolves true when storage is now protected.
+ */
+export async function requestPersistentStorage() {
+  try {
+    if (!navigator.storage?.persist) return false;
+    if (await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}

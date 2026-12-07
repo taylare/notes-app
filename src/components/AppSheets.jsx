@@ -172,7 +172,7 @@ export function SettingsSheet({ prefs, onPref, alertsHint, onAlertsChange, onExp
 
       <div className="setting">
         <p className="setting-label">Backup</p>
-        <p className="setting-hint">Your reminders live in this browser only. Save a copy now and then.</p>
+        <p className="setting-hint">Your reminders are saved on this device only. Save a copy now and then.</p>
         {saveFailed && <p className="setting-warning">This browser would not save your reminders. Download a backup so nothing gets lost.</p>}
         <div className="sheet-actions left">
           <button type="button" className="pill-button" onClick={onExport}>

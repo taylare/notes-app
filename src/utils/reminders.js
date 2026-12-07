@@ -2,7 +2,7 @@
 // and the counts. These are plain functions so they are easy to reason about and test.
 
 import { createId } from './ids.js';
-import { dayLabelOf, dueMoment, nextOccurrence, scheduledGroupLabel, todayKey } from './dates.js';
+import { dayLabelOf, dueMoment, nextOccurrence, todayKey } from './dates.js';
 import { DEFAULT_LIST, isSmartScope, isTagScope, tagOf } from './lists.js';
 
 export const MAX_TITLE_LENGTH = 200;
@@ -78,7 +78,6 @@ export function sortReminders(reminders, sort) {
 function belongsInScope(reminder, scope, today) {
   if (scope === 'all') return true;
   if (scope === 'today') return Boolean(reminder.dueDate) && reminder.dueDate <= today;
-  if (scope === 'scheduled') return Boolean(reminder.dueDate);
   if (scope === 'flagged') return reminder.flagged;
   if (isTagScope(scope)) return reminder.tags.includes(tagOf(scope));
   return reminder.listId === scope;
@@ -87,7 +86,7 @@ function belongsInScope(reminder, scope, today) {
 /** Counts shown next to each list: what is still to do, and how many are done. */
 export function countReminders(reminders, now = new Date()) {
   const today = todayKey(now);
-  const counts = { today: 0, scheduled: 0, all: 0, flagged: 0, completed: 0, byList: {}, byTag: {} };
+  const counts = { today: 0, all: 0, flagged: 0, completed: 0, byList: {}, byTag: {} };
 
   reminders.forEach((reminder) => {
     if (reminder.completedAt) {
@@ -96,7 +95,6 @@ export function countReminders(reminders, now = new Date()) {
     }
     counts.all += 1;
     counts.byList[reminder.listId] = (counts.byList[reminder.listId] ?? 0) + 1;
-    if (reminder.dueDate) counts.scheduled += 1;
     if (reminder.dueDate && reminder.dueDate <= today) counts.today += 1;
     if (reminder.flagged) counts.flagged += 1;
     reminder.tags.forEach((tag) => {
@@ -181,11 +179,6 @@ export function buildSections({ reminders, scope, lists, sort, showCompleted, li
 
   if (scope === 'today') {
     ordered.forEach((reminder) => (reminder.dueDate < today ? push('overdue', 'Overdue', null, reminder) : push('today', 'Today', null, reminder)));
-  } else if (scope === 'scheduled') {
-    ordered.forEach((reminder) => {
-      const label = scheduledGroupLabel(reminder.dueDate, now);
-      push(label, label, null, reminder);
-    });
   } else {
     // All, Flagged and tags are grouped by the list each reminder lives in
     const listOrder = lists.map((list) => list.id);

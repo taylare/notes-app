@@ -9,7 +9,7 @@ browser (IndexedDB), so the app deploys as a fully static site and works offline
 
 ## What it does
 
-- Smart lists: **Today** (including overdue), **Scheduled** (grouped by day), **All**,
+- Smart lists: **Today** (including overdue), **All**,
   **Flagged** and **Completed**, each with a live count
 - Your own lists with a sprite colour, plus **tags** (`#errands`) that act as lists too
 - Quick add: type `Call mum tomorrow 5pm #family !!` and the date, time, tag and priority

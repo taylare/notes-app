@@ -2,7 +2,7 @@
 
 export const DEFAULT_LIST = 'reminders';
 
-export const SMART_IDS = ['today', 'scheduled', 'all', 'flagged', 'completed'];
+export const SMART_IDS = ['today', 'all', 'flagged', 'completed'];
 
 // Each list wears one of the weather app's sprites
 export const LIST_COLORS = [
@@ -18,7 +18,6 @@ export const LIST_COLORS = [
 
 export const SMART_LISTS = {
   today: { id: 'today', name: 'Today', color: 'spriteBlue', isSmart: true },
-  scheduled: { id: 'scheduled', name: 'Scheduled', color: 'spriteCoral', isSmart: true },
   all: { id: 'all', name: 'All', color: 'spriteLilac', isSmart: true },
   flagged: { id: 'flagged', name: 'Flagged', color: 'spritePeach', isSmart: true },
   completed: { id: 'completed', name: 'Completed', color: 'spriteMint', isSmart: true },

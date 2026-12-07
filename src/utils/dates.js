@@ -82,18 +82,6 @@ export function formatDue(dueDate, dueTime, now = new Date()) {
   return dueTime ? `${dayText}, ${formatTime(dueTime)}` : dayText;
 }
 
-/** The heading a reminder sits under in the Scheduled list. */
-export function scheduledGroupLabel(dueDate, now = new Date()) {
-  const offset = daysBetween(todayKey(now), dueDate);
-  if (offset < 0) return 'Overdue';
-  if (offset === 0) return 'Today';
-  if (offset === 1) return 'Tomorrow';
-  if (offset < 7) return WEEKDAY_NAMES[fromDateKey(dueDate).getDay()];
-  const date = fromDateKey(dueDate);
-  const showYear = date.getFullYear() !== now.getFullYear();
-  return date.toLocaleDateString('en-AU', { month: 'long', ...(showYear ? { year: 'numeric' } : {}) });
-}
-
 /** "Today", "Yesterday" or the date, for the Completed list. */
 export function dayLabelOf(timestamp, now = new Date()) {
   const key = toDateKey(new Date(timestamp));

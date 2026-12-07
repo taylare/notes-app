@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { loadState, saveState } from '../utils/db.js';
+import { loadState, requestPersistentStorage, saveState } from '../utils/db.js';
 import { createId } from '../utils/ids.js';
 import { DEFAULT_LIST } from '../utils/lists.js';
 import { buildReminder, completionPatch } from '../utils/reminders.js';
@@ -87,6 +87,8 @@ export default function useRemindersStore() {
 
   useEffect(() => {
     let isCancelled = false;
+    // Ask the browser to protect the saved reminders from being cleared when space runs low
+    requestPersistentStorage();
     loadState().then((saved) => {
       if (isCancelled) return;
       dispatch({

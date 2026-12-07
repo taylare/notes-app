@@ -262,7 +262,7 @@ export default function App() {
     const isRegular = !isSmartScope(effectiveScope) && !isTagScope(effectiveScope);
     return {
       listId: isRegular ? effectiveScope : DEFAULT_LIST,
-      dueDate: effectiveScope === 'today' || effectiveScope === 'scheduled' ? todayKey() : null,
+      dueDate: effectiveScope === 'today' ? todayKey() : null,
       flagged: effectiveScope === 'flagged',
       tags: isTagScope(effectiveScope) ? [tagOf(effectiveScope)] : [],
     };
