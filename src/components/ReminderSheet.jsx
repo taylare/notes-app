@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
+import ListSprite from './ListSprite.jsx';
 import { REPEATS, addDays, todayKey } from '../utils/dates.js';
 import { MAX_TITLE_LENGTH, parseTagText } from '../utils/reminders.js';
 
@@ -22,12 +23,14 @@ function safeLink(text) {
   }
 }
 
-function Switch({ label, isOn, onChange }) {
+/** A tappable on/off row with a little coloured icon, like the rows in iOS settings. */
+function Switch({ label, icon, isOn, onChange }) {
   return (
-    <button type="button" role="switch" aria-checked={isOn} className="switch-row" onClick={() => onChange(!isOn)}>
-      <span className="switch-text">
-        <span className="setting-label">{label}</span>
+    <button type="button" role="switch" aria-checked={isOn} className="form-row switch-row" onClick={() => onChange(!isOn)}>
+      <span className="row-bubble" aria-hidden="true">
+        <Icon name={icon} />
       </span>
+      <span className="row-label">{label}</span>
       <span className={`switch ${isOn ? 'is-on' : ''}`} aria-hidden="true" />
     </button>
   );
@@ -111,117 +114,144 @@ export default function ReminderSheet({
   return (
     <Sheet title={reminder ? 'Details' : 'New reminder'} onClose={onClose} focusFirstField={!reminder}>
       <form onSubmit={submit} className="reminder-form">
-        <input
-          className="text-field"
-          value={title}
-          maxLength={MAX_TITLE_LENGTH}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Title"
-          aria-label="Title"
-          enterKeyHint="done"
-        />
-        <textarea
-          className="text-field notes-field"
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          placeholder="Notes"
-          aria-label="Notes"
-          rows={3}
-        />
-        <input
-          className="text-field"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-          placeholder="URL"
-          aria-label="URL"
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-        />
-        {link && (
-          <a className="link-open" href={link} target="_blank" rel="noopener noreferrer">
-            <Icon name="link" /> Open link
-          </a>
-        )}
+        {/* What it is */}
+        <div className="form-card">
+          <input
+            className="title-input"
+            value={title}
+            maxLength={MAX_TITLE_LENGTH}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Title"
+            aria-label="Title"
+            enterKeyHint="done"
+          />
+          <textarea
+            className="notes-input"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            placeholder="Notes"
+            aria-label="Notes"
+            rows={2}
+          />
+        </div>
 
-        <div className="setting">
-          <p className="setting-label">When</p>
-          <div className="day-chips">
-            {quickDays.map((day) => (
-              <button key={day.label} type="button" className={`day-chip ${hasDate && dueDate === day.key ? 'is-on' : ''}`} onClick={() => chooseDay(day.key)}>
-                {day.label}
-              </button>
-            ))}
-            <button type="button" className={`day-chip ${!hasDate ? 'is-on' : ''}`} onClick={() => chooseDay(null)}>
-              No date
-            </button>
-          </div>
-
+        {/* When it is due */}
+        <div className="form-card">
+          <Switch label="Date" icon="calendar" isOn={hasDate} onChange={(isOn) => chooseDay(isOn ? dueDate : null)} />
           {hasDate && (
-            <>
+            <div className="form-extra">
+              <div className="day-chips">
+                {quickDays.map((day) => (
+                  <button key={day.label} type="button" className={`day-chip ${dueDate === day.key ? 'is-on' : ''}`} onClick={() => chooseDay(day.key)}>
+                    {day.label}
+                  </button>
+                ))}
+              </div>
               <input className="text-field" type="date" value={dueDate} onChange={(event) => event.target.value && setDueDate(event.target.value)} aria-label="Date" />
-              <Switch label="Time" isOn={hasTime} onChange={setHasTime} />
-              {hasTime && (
-                <input className="text-field" type="time" value={dueTime} onChange={(event) => event.target.value && setDueTime(event.target.value)} aria-label="Time" />
-              )}
-              <label className="select-row">
-                <span className="setting-label">Repeat</span>
-                <select className="text-field select-field" value={repeat} onChange={(event) => setRepeat(event.target.value)} aria-label="Repeat">
-                  {REPEATS.map((entry) => (
-                    <option key={entry.value} value={entry.value}>
-                      {entry.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </>
+            </div>
+          )}
+          {hasDate && <Switch label="Time" icon="bell" isOn={hasTime} onChange={setHasTime} />}
+          {hasDate && hasTime && (
+            <div className="form-extra">
+              <input className="text-field" type="time" value={dueTime} onChange={(event) => event.target.value && setDueTime(event.target.value)} aria-label="Time" />
+            </div>
+          )}
+          {hasDate && (
+            <label className="form-row">
+              <span className="row-bubble" aria-hidden="true">
+                <Icon name="repeat" />
+              </span>
+              <span className="row-label">Repeat</span>
+              <select className="row-select" value={repeat} onChange={(event) => setRepeat(event.target.value)} aria-label="Repeat">
+                {REPEATS.map((entry) => (
+                  <option key={entry.value} value={entry.value}>
+                    {entry.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
         </div>
 
-        <Switch label="Flagged" isOn={flagged} onChange={setFlagged} />
-
-        <div className="setting">
-          <p className="setting-label">Priority</p>
-          <div className="segmented" role="radiogroup" aria-label="Priority">
-            {PRIORITIES.map((entry) => (
+        {/* Where it lives: big tappable list chips instead of a drop down */}
+        <div className="form-card">
+          <p className="form-heading">List</p>
+          <div className="list-chips" role="radiogroup" aria-label="List">
+            {lists.map((list) => (
               <button
-                key={entry.value}
+                key={list.id}
                 type="button"
                 role="radio"
-                aria-checked={priority === entry.value}
-                className={`segment ${priority === entry.value ? 'is-on' : ''}`}
-                onClick={() => setPriority(entry.value)}
+                aria-checked={listId === list.id}
+                className={`list-chip ${listId === list.id ? 'is-on' : ''}`}
+                onClick={() => setListId(list.id)}
               >
-                {entry.label}
+                <ListSprite color={list.color} icon={list.icon} />
+                <span>{list.name}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <label className="select-row">
-          <span className="setting-label">List</span>
-          <select className="text-field select-field" value={listId} onChange={(event) => setListId(event.target.value)} aria-label="List">
-            {lists.map((list) => (
-              <option key={list.id} value={list.id}>
-                {list.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <input
-          className="text-field"
-          value={tagText}
-          onChange={(event) => setTagText(event.target.value)}
-          placeholder="Tags, like #errands #home"
-          aria-label="Tags"
-          autoCapitalize="none"
-          autoCorrect="off"
-        />
+        {/* Extras */}
+        <div className="form-card">
+          <Switch label="Flagged" icon="flag" isOn={flagged} onChange={setFlagged} />
+          <div className="form-row stacked">
+            <span className="row-label">Priority</span>
+            <div className="segmented" role="radiogroup" aria-label="Priority">
+              {PRIORITIES.map((entry) => (
+                <button
+                  key={entry.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={priority === entry.value}
+                  className={`segment ${priority === entry.value ? 'is-on' : ''}`}
+                  onClick={() => setPriority(entry.value)}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="form-row">
+            <span className="row-bubble" aria-hidden="true">
+              <Icon name="tag" />
+            </span>
+            <input
+              className="row-input"
+              value={tagText}
+              onChange={(event) => setTagText(event.target.value)}
+              placeholder="Tags, like #errands #home"
+              aria-label="Tags"
+              autoCapitalize="none"
+              autoCorrect="off"
+            />
+          </label>
+          <label className="form-row">
+            <span className="row-bubble" aria-hidden="true">
+              <Icon name="link" />
+            </span>
+            <input
+              className="row-input"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="URL"
+              aria-label="URL"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+            />
+          </label>
+          {link && (
+            <a className="link-open" href={link} target="_blank" rel="noopener noreferrer">
+              <Icon name="link" /> Open link
+            </a>
+          )}
+        </div>
 
         {reminder && (
-          <div className="setting">
-            <p className="setting-label">Subtasks</p>
+          <div className="form-card">
+            <p className="form-heading">Subtasks</p>
             {subtasks.map((subtask) => (
               <div key={subtask.id} className={`subtask-line ${subtask.completedAt ? 'is-done' : ''}`}>
                 <button
@@ -241,7 +271,7 @@ export default function ReminderSheet({
             ))}
             <div className="subtask-add">
               <input
-                className="text-field"
+                className="row-input"
                 value={subtaskTitle}
                 maxLength={MAX_TITLE_LENGTH}
                 onChange={(event) => setSubtaskTitle(event.target.value)}
@@ -263,7 +293,8 @@ export default function ReminderSheet({
           </div>
         )}
 
-        <div className="sheet-actions">
+        {/* Always in reach at the bottom, even when the form is long */}
+        <div className="sheet-footer">
           {reminder && (
             <button
               type="button"
@@ -276,11 +307,8 @@ export default function ReminderSheet({
               Delete
             </button>
           )}
-          <button type="button" className="pill-button" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="pill-button is-primary" disabled={!canSave}>
-            {reminder ? 'Done' : 'Add'}
+          <button type="submit" className="pill-button is-primary is-wide" disabled={!canSave}>
+            {reminder ? 'Done' : 'Add reminder'}
           </button>
         </div>
       </form>

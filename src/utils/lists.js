@@ -1,5 +1,7 @@
 // The built in lists, the smart lists, and the colours a list's little sprite can have.
 
+import { ICON_NAMES } from './pixelIcons.js';
+
 export const DEFAULT_LIST = 'reminders';
 
 export const SMART_IDS = ['today', 'all', 'flagged', 'completed'];
@@ -24,7 +26,16 @@ export const SMART_LISTS = {
 };
 
 // The list every reminder lands in when nothing else is chosen. It cannot be deleted.
-export const BUILT_IN_LIST = { id: DEFAULT_LIST, name: 'Reminders', color: 'spritePink', isSystem: true };
+/** The original pixel-art pictures a list can wear (drawn in pixelIcons.js). */
+export const LIST_ICONS = ICON_NAMES;
+export const DEFAULT_ICON = 'blossom';
+
+export const BUILT_IN_LIST = { id: DEFAULT_LIST, name: 'Reminders', color: 'spritePink', icon: DEFAULT_ICON, isSystem: true };
+
+/** The soft tint behind a list's icon, taken from the list's colour. */
+export function swatchOf(colorKey) {
+  return LIST_COLORS.find((choice) => choice.key === colorKey)?.swatch ?? LIST_COLORS[0].swatch;
+}
 
 export const isSmartScope = (scope) => SMART_IDS.includes(scope);
 export const isTagScope = (scope) => typeof scope === 'string' && scope.startsWith('tag:');

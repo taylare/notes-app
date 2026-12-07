@@ -26,7 +26,7 @@ function ListRow({ list, count, isActive, isEditing, onSelect, onEdit, onDelete 
   return (
     <li className={`list-row ${isActive ? 'is-active' : ''}`}>
       <button type="button" className="list-main" onClick={() => onSelect(list.id)} aria-current={isActive ? 'true' : undefined}>
-        <ListSprite color={list.color} />
+        <ListSprite color={list.color} icon={list.icon} />
         <span className="list-name">{list.name}</span>
         {!canChange && <span className="list-row-count">{count}</span>}
         {!isEditing && <Icon name="chevron" className="list-chevron" />}

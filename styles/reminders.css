@@ -828,3 +828,444 @@ input[type='time'].text-field {
 }
 
 /* ----------------------------------------------------------- toolbar -- */
+
+/* ------------------------------------------------ forms, redesigned -- */
+/* Forms are built from soft cards. Rows are tall enough to tap, text is 16px so phones never zoom in. */
+.reminder-form {
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.form-card {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(120, 90, 150, 0.1), inset 0 0 0 1.5px #f3e9f8;
+}
+
+.form-heading {
+  margin: 12px 2px 8px;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--card-ink-soft);
+}
+
+.title-input,
+.notes-input,
+.row-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--card-ink);
+  font-family: var(--font-body);
+  outline: none;
+}
+
+.title-input {
+  min-height: 54px;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.notes-input {
+  padding: 10px 0 12px;
+  border-top: 1.5px solid #f3e9f8;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  resize: none;
+}
+
+.title-input::placeholder,
+.notes-input::placeholder,
+.row-input::placeholder {
+  color: #b9aac7;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--card-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.form-row + .form-row,
+.form-row + .form-extra,
+.form-extra + .form-row {
+  border-top: 1.5px solid #f6eef9;
+}
+
+.form-row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  cursor: default;
+}
+
+.form-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.row-bubble {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.row-bubble .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.row-label {
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.row-select {
+  max-width: 55%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--card-ink);
+  font: 800 1rem var(--font-body);
+}
+
+.row-input {
+  flex: 1;
+  height: 44px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.form-row .switch {
+  margin-top: 0;
+}
+
+/* The day chips become big, even buttons */
+.day-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+}
+
+.day-chip {
+  min-height: 42px;
+  justify-content: center;
+}
+
+/* The list picker: tap a chip, no drop down */
+.list-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.list-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px 4px 6px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #f7f1fa;
+  color: var(--card-ink);
+  font: 800 0.95rem var(--font-body);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.list-chip:active {
+  transform: scale(0.95);
+}
+
+.list-chip.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.list-chip .list-badge {
+  --icon-size: 16px;
+}
+
+/* The action bar stays at the bottom of the sheet while the form scrolls */
+.sheet-footer {
+  position: sticky;
+  bottom: calc(-1 * max(22px, env(safe-area-inset-bottom)));
+  z-index: 3;
+  display: flex;
+  gap: 10px;
+  margin: 6px -20px calc(-1 * max(22px, env(safe-area-inset-bottom)));
+  padding: 14px 20px max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(255, 246, 251, 0), #fff6fb 28%);
+}
+
+.pill-button.is-wide {
+  flex: 1;
+  height: 52px;
+  font-size: 1.05rem;
+}
+
+.pill-button:disabled {
+  opacity: 0.5;
+}
+
+.subtask-line {
+  min-height: 48px;
+}
+
+.subtask-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+/* ------------------------------------------------ list icons -- */
+.list-badge {
+  --icon-size: 32px;
+  width: calc(var(--icon-size) + 10px);
+  height: calc(var(--icon-size) + 10px);
+  border-radius: calc(var(--icon-size) * 0.4);
+  background: color-mix(in srgb, var(--badge-tint) 45%, white);
+}
+
+.list-chip .list-badge {
+  width: calc(var(--icon-size) + 12px);
+  height: calc(var(--icon-size) + 12px);
+}
+
+.list-heading .list-badge {
+  --icon-size: 48px;
+}
+
+.card-title .list-badge {
+  --icon-size: 16px;
+  display: inline-grid;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.pixel-icon {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  image-rendering: pixelated;
+}
+
+/* The list form: a live preview, then colour and icon pickers */
+.list-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(120, 90, 150, 0.1), inset 0 0 0 1.5px #f3e9f8;
+}
+
+.list-preview-badge .list-badge {
+  --icon-size: 48px;
+}
+
+.list-preview .title-input {
+  min-height: 52px;
+}
+
+.color-choices {
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.color-choices .color-choice {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--choice-colour);
+  box-shadow: 0 0 0 1.5px #eadff1;
+}
+
+.color-choices .color-choice.is-on {
+  border-color: #fff;
+  background: var(--choice-colour);
+  box-shadow: 0 0 0 3px var(--accent-deep);
+}
+
+.icon-choices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.icon-choice {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2.5px solid transparent;
+  border-radius: 18px;
+  background: #faf5fc;
+  cursor: pointer;
+}
+
+.icon-choice .list-badge {
+  background: none;
+}
+
+.icon-choice.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.list-heading .list-badge {
+  width: calc(var(--icon-size) + 10px);
+}
+
+/* A solid header, so form cards never show through it while scrolling */
+.sheet .sheet-header {
+  background: linear-gradient(180deg, #ffffff 82%, rgba(255, 255, 255, 0));
+  padding-bottom: 10px;
+}
+
+.day-chips .day-chip {
+  padding: 0 6px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+/* No gap above the sticky header, or scrolling content peeks out over the title */
+.sheet {
+  padding-top: 0;
+}
+
+.sheet .sheet-header {
+  padding-top: 14px;
+}
+
+/* Full width, solid header: nothing shows through at the sides or the top */
+.sheet .sheet-header {
+  margin: 0 -20px;
+  padding: 18px 20px 12px;
+  border-radius: 30px 30px 0 0;
+  background: #fff;
+  box-shadow: 0 8px 10px -9px rgba(120, 90, 150, 0.2);
+}
+
+.sheet .sheet-body {
+  padding-top: 12px;
+}
+
+/* ------------------------------------------- sky gradients everywhere -- */
+/* Built from the current sky (--sky-top, --sky-mid, --sky-bottom), so every button follows the theme:
+   meadow, blossom, dusk, night and the rest. Strong is the sky deepened for white text, soft is washed out. */
+:root {
+  --grad-strong: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sky-top) 58%, #5a46b0),
+    color-mix(in srgb, var(--sky-mid) 58%, #b0489a) 55%,
+    color-mix(in srgb, var(--sky-bottom) 62%, #e0704a)
+  );
+  --grad-soft: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sky-top) 38%, white),
+    color-mix(in srgb, var(--sky-mid) 38%, white) 55%,
+    color-mix(in srgb, var(--sky-bottom) 38%, white)
+  );
+  --grad-glow: color-mix(in srgb, var(--sky-top) 45%, transparent);
+  --grad-edge: color-mix(in srgb, var(--sky-top) 55%, #8d70e0);
+  --grad-ink: color-mix(in srgb, var(--sky-top) 25%, #5a3fb5);
+}
+
+body .pill-button.is-primary,
+body .compose-button,
+body .day-chip.is-on {
+  background: var(--grad-strong);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(90, 74, 130, 0.25);
+}
+
+body .pill-button.is-primary,
+body .compose-button {
+  box-shadow: 0 8px 20px var(--grad-glow), inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+body .switch.is-on {
+  background: var(--grad-strong);
+}
+
+body .segment.is-on {
+  background: #fff;
+  color: var(--grad-ink);
+  box-shadow: 0 2px 8px var(--grad-glow), inset 0 0 0 2px var(--grad-edge);
+}
+
+body .list-chip.is-on,
+body .icon-choice.is-on,
+body .smart-tile.is-active,
+body .list-row.is-active {
+  background: var(--grad-soft);
+}
+
+body .list-chip.is-on,
+body .icon-choice.is-on {
+  border-color: var(--grad-edge);
+}
+
+body .row-bubble {
+  background: var(--grad-soft);
+  color: var(--grad-ink);
+}
+
+/* Fields and drop downs carry a faint wash of the sky too */
+body .text-field,
+body .row-select,
+body .day-chip:not(.is-on),
+body .list-chip:not(.is-on) {
+  background: var(--grad-soft);
+}
+
+body .row-select {
+  box-shadow: inset 0 0 0 1.5px var(--grad-edge);
+}
+
+body .color-choices .color-choice.is-on {
+  box-shadow: 0 0 0 3px var(--grad-edge);
+}
+
+body .text-field:focus-visible,
+body .row-select:focus-visible {
+  box-shadow: 0 0 0 3px var(--grad-edge);
+}
+
+/* A ticked circle fills with the gradient of its list colour, softened */
+body .reminder-row.is-done .reminder-check::before {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%);
+  background-color: var(--box-color);
+}

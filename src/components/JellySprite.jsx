@@ -151,6 +151,17 @@ function drawUmbrella(ctx, tint, outline, outlineWidth = OUTLINE_WIDTH) {
   ctx.restore();
 }
 
+const SMALL_SPRITE_CSS_PX = 40; // below this a sprite is drawn at full device resolution
+
+/** Reminders only: makes every pixel fully solid or fully clear, so edges stay sharp and never blur. */
+function hardenEdges(ctx, width, height) {
+  const image = ctx.getImageData(0, 0, width, height);
+  for (let index = 3; index < image.data.length; index += 4) {
+    image.data[index] = image.data[index] >= 110 ? 255 : 0;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
 const ITEM_PIXEL_CSS_PX = 2; // one art pixel of an item is 2 screen pixels, the same as the cats' pixels
 const SOLID_ALPHA = 110;
 
@@ -192,7 +203,8 @@ function drawSprite(ctx, { palette, seconds, eyes, isCarrying, hasUmbrella, umbr
   ctx.translate(0, -9);
 
   // Stubby legs with round little feet that paddle
-  const paddle = Math.sin(seconds * 10) * 0.5;
+  // Kept small and slow so the legs only shuffle a touch
+  const paddle = Math.sin(seconds * 5) * 0.2;
   ctx.strokeStyle = palette.outline;
   ctx.lineWidth = 1.6;
   [-1, 1].forEach((side) => {
@@ -273,7 +285,7 @@ export default function JellySprite({ colorway, eyes, accessories = [], tint, la
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const palette = paletteFor(colorway);
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const startedAt = performance.now() - Math.random() * 3000; // so a group of sprites never bob in step
@@ -284,8 +296,9 @@ export default function JellySprite({ colorway, eyes, accessories = [], tint, la
     const render = (now) => {
       const seconds = prefersReducedMotion ? 0 : (now - startedAt) / 1000;
       const cssWidth = canvas.clientWidth || VIEW_WIDTH;
-      // One canvas pixel per CSS pixel, drawn blocky on purpose, so the sprite is a little pixelated
-      const pixelWidth = Math.round(cssWidth);
+      // Big sprites use one canvas pixel per CSS pixel, drawn blocky on purpose, so they look pixelated.
+      // Tiny ones (list icons) use every device pixel instead, otherwise they turn to mush.
+      const pixelWidth = Math.round(cssWidth < SMALL_SPRITE_CSS_PX ? cssWidth * (window.devicePixelRatio || 1) : cssWidth);
       if (pixelWidth !== lastSize) {
         lastSize = pixelWidth;
         canvas.width = pixelWidth;
@@ -297,6 +310,7 @@ export default function JellySprite({ colorway, eyes, accessories = [], tint, la
       const scale = canvas.width / VIEW_WIDTH;
       ctx.setTransform(scale, 0, 0, scale, ORIGIN_X * scale, ORIGIN_Y * scale);
       drawSprite(ctx, { palette, seconds, eyes, isCarrying, hasUmbrella, umbrellaLayer });
+      hardenEdges(ctx, canvas.width, canvas.height); // Reminders only: no fuzzy half-see-through edges
       if (!prefersReducedMotion) frame = requestAnimationFrame(render);
     };
 

@@ -18,8 +18,10 @@ import { buzz } from './utils/ids.js';
 import { downloadText } from './utils/download.js';
 import {
   BUILT_IN_LIST,
+  DEFAULT_ICON,
   DEFAULT_LIST,
   LIST_COLORS,
+  LIST_ICONS,
   SMART_LISTS,
   isSmartScope,
   isTagScope,
@@ -81,6 +83,7 @@ function readBackup(text) {
       id: list.id,
       name: list.name.slice(0, 40),
       color: colorKeys.includes(list.color) ? list.color : colorKeys[0],
+      icon: LIST_ICONS.includes(list.icon) ? list.icon : DEFAULT_ICON,
       createdAt: Number(list.createdAt) || Date.now(),
     }));
   const listIds = new Set([DEFAULT_LIST, ...lists.map((list) => list.id)]);
@@ -549,6 +552,7 @@ export default function App() {
           <ListPane
             title={scopeInfo.name}
             color={scopeInfo.color}
+            icon={scopeInfo.icon}
             sections={sections}
             allReminders={reminders}
             lists={lists}
@@ -595,7 +599,7 @@ export default function App() {
         <ListFormSheet
           list={sheet.list}
           onClose={() => setSheet(null)}
-          onSave={(name, color) => (sheet.list ? actions.editList(sheet.list.id, name, color) : actions.createList(name, color))}
+          onSave={(name, color, icon) => (sheet.list ? actions.editList(sheet.list.id, name, color, icon) : actions.createList(name, color, icon))}
         />
       )}
       {sheet?.type === 'pick' && (

@@ -1,7 +1,10 @@
-// Offline support. The app has no server, so once the files are cached it works
-// completely offline. Bump CACHE_NAME if the caching rules ever change.
-const CACHE_NAME = 'reminders-shell-v1';
-const SHELL_FILES = ['./', './manifest.webmanifest', './favicon.svg', './icon-192.png'];
+// Offline support. The app has no server, so once the files are saved it works completely offline.
+// The build fills in BUILD_ID and PRECACHE_FILES (every file of the app), so the whole app is saved
+// the first time it opens, and a new deploy gets a fresh cache.
+const CACHE_NAME = 'reminders-__BUILD_ID__';
+const PRECACHE_FILES = "__PRECACHE_FILES__";
+// In dev the placeholders are not replaced, so the list is a string and nothing is saved
+const SHELL_FILES = Array.isArray(PRECACHE_FILES) ? PRECACHE_FILES : [];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES)));
@@ -33,14 +36,16 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put('./', copy));
           return response;
         })
-        .catch(() => caches.match('./')),
+        // Offline: any address of the app (including ?new=1) opens the saved page
+        .catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true })),
     );
     return;
   }
 
   // Everything else (the build gives each file a unique hashed name) is safe to serve from the cache
   event.respondWith(
-    caches.match(request).then(
+    // ignoreVary: a saved copy still counts even if the server's Vary header differs between requests
+    caches.match(request, { ignoreVary: true }).then(
       (saved) =>
         saved ||
         fetch(request).then((response) => {

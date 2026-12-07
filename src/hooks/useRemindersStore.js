@@ -45,7 +45,7 @@ function reducer(state, action) {
     case 'editList':
       return {
         ...state,
-        lists: state.lists.map((list) => (list.id === action.id ? { ...list, name: action.name, color: action.color } : list)),
+        lists: state.lists.map((list) => (list.id === action.id ? { ...list, name: action.name, color: action.color, icon: action.icon } : list)),
       };
 
     case 'deleteList':
@@ -158,12 +158,12 @@ export default function useRemindersStore() {
 
       clearCompleted: (listId = null) => dispatch({ type: 'clearCompleted', listId }),
 
-      createList(name, color) {
-        const list = { id: createId(), name: name.trim(), color, createdAt: Date.now() };
+      createList(name, color, icon) {
+        const list = { id: createId(), name: name.trim(), color, icon, createdAt: Date.now() };
         dispatch({ type: 'addList', list });
         return list.id;
       },
-      editList: (id, name, color) => dispatch({ type: 'editList', id, name: name.trim(), color }),
+      editList: (id, name, color, icon) => dispatch({ type: 'editList', id, name: name.trim(), color, icon }),
       deleteList: (id) => dispatch({ type: 'deleteList', id }),
       importData: (reminders, lists) => dispatch({ type: 'import', reminders, lists }),
     }),

@@ -171,10 +171,10 @@ export function buildSections({ reminders, scope, lists, sort, showCompleted, li
   // Smart lists and tags show everything flat, in due order
   const ordered = [...open].sort((first, second) => dueSortValue(first) - dueSortValue(second) || first.createdAt - second.createdAt);
   const sections = [];
-  const push = (key, label, accent, reminder) => {
+  const push = (key, label, accent, reminder, icon = null) => {
     const last = sections[sections.length - 1];
     if (last?.key === key) last.rows.push(row(reminder));
-    else sections.push({ key, label, accent, rows: [row(reminder)] });
+    else sections.push({ key, label, accent, icon, rows: [row(reminder)] });
   };
 
   if (scope === 'today') {
@@ -185,7 +185,7 @@ export function buildSections({ reminders, scope, lists, sort, showCompleted, li
     const byList = [...ordered].sort((first, second) => listOrder.indexOf(first.listId) - listOrder.indexOf(second.listId));
     byList.forEach((reminder) => {
       const list = listById.get(reminder.listId);
-      push(reminder.listId, list?.name ?? 'Reminders', list?.color ?? null, reminder);
+      push(reminder.listId, list?.name ?? 'Reminders', list?.color ?? null, reminder, list?.icon ?? null);
     });
   }
 

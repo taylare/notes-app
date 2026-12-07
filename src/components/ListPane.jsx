@@ -37,6 +37,7 @@ export default function ListPane({
   prefs,
   onPref,
   canGoBack,
+  icon,
   backLabel,
   onBack,
   onToggle,
@@ -103,7 +104,7 @@ export default function ListPane({
           </header>
 
           <div className="list-heading">
-            <ListSprite color={color} />
+            <ListSprite color={color} icon={icon} />
             <h1 className="app-title">{title}</h1>
             <span className="list-count" aria-label={`${totalCount} reminders`}>
               {totalCount}
@@ -135,6 +136,7 @@ export default function ListPane({
                 <div className="card reminder-card" {...(index === 0 ? { 'data-platform': true } : {})}>
                   {section.label && (
                     <h2 className="card-title">
+                      {section.icon && <ListSprite color={section.accent} icon={section.icon} />}
                       {section.label}
                     </h2>
                   )}

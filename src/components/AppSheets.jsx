@@ -3,57 +3,83 @@ import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
 import ListSprite from './ListSprite.jsx';
 import { SKIES } from '../hooks/useSky.js';
-import { LIST_COLORS } from '../utils/lists.js';
+import { DEFAULT_ICON, LIST_COLORS, LIST_ICONS } from '../utils/lists.js';
 
 const MAX_LIST_NAME = 40;
 
-/** Make a new list, or rename and recolour an existing one. */
+/** Make a new list, or rename, recolour and re-icon an existing one. */
 export function ListFormSheet({ list, onSave, onClose }) {
   const [name, setName] = useState(list?.name ?? '');
   const [color, setColor] = useState(list?.color ?? LIST_COLORS[0].key);
+  const [icon, setIcon] = useState(list?.icon ?? DEFAULT_ICON);
   const canSave = name.trim().length > 0;
 
   const submit = (event) => {
     event.preventDefault();
     if (!canSave) return;
-    onSave(name, color);
+    onSave(name, color, icon);
     onClose();
   };
 
   return (
     <Sheet title={list ? 'Edit list' : 'New list'} onClose={onClose} size="small">
-      <form onSubmit={submit}>
-        <input
-          className="text-field"
-          value={name}
-          maxLength={MAX_LIST_NAME}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="List name"
-          aria-label="List name"
-          enterKeyHint="done"
-        />
-        <p className="format-label">Sprite colour</p>
-        <div className="color-choices" role="radiogroup" aria-label="Sprite colour">
-          {LIST_COLORS.map((choice) => (
-            <button
-              key={choice.key}
-              type="button"
-              role="radio"
-              aria-checked={color === choice.key}
-              aria-label={choice.label}
-              className={`color-choice ${color === choice.key ? 'is-on' : ''}`}
-              onClick={() => setColor(choice.key)}
-            >
-              <ListSprite color={choice.key} />
-            </button>
-          ))}
+      <form onSubmit={submit} className="reminder-form">
+        {/* A live preview, so the choices below show up straight away */}
+        <div className="list-preview">
+          <span className="list-preview-badge">
+            <ListSprite color={color} icon={icon} />
+          </span>
+          <input
+            className="title-input"
+            value={name}
+            maxLength={MAX_LIST_NAME}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="List name"
+            aria-label="List name"
+            enterKeyHint="done"
+          />
         </div>
-        <div className="sheet-actions">
-          <button type="button" className="pill-button" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="pill-button is-primary" disabled={!canSave}>
-            {list ? 'Save' : 'Create'}
+
+        <div className="form-card">
+          <p className="form-heading">Colour</p>
+          <div className="color-choices" role="radiogroup" aria-label="List colour">
+            {LIST_COLORS.map((choice) => (
+              <button
+                key={choice.key}
+                type="button"
+                role="radio"
+                aria-checked={color === choice.key}
+                aria-label={choice.label}
+                className={`color-choice ${color === choice.key ? 'is-on' : ''}`}
+                style={{ '--choice-colour': choice.swatch }}
+                onClick={() => setColor(choice.key)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="form-card">
+          <p className="form-heading">Icon</p>
+          <div className="icon-choices" role="radiogroup" aria-label="List icon">
+            {LIST_ICONS.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                role="radio"
+                aria-checked={icon === choice}
+                aria-label={`Icon: ${choice}`}
+                className={`icon-choice ${icon === choice ? 'is-on' : ''}`}
+                onClick={() => setIcon(choice)}
+              >
+                <ListSprite color={color} icon={choice} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sheet-footer">
+          <button type="submit" className="pill-button is-primary is-wide" disabled={!canSave}>
+            {list ? 'Save' : 'Create list'}
           </button>
         </div>
       </form>
@@ -76,7 +102,7 @@ export function ListPickSheet({ lists, currentListId, onPick, onClose }) {
               onClose();
             }}
           >
-            <ListSprite color={list.color} />
+            <ListSprite color={list.color} icon={list.icon} />
             <span className="sheet-row-label">{list.name}</span>
             {list.id === currentListId && <Icon name="check" />}
           </button>
