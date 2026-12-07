@@ -256,10 +256,15 @@ button:disabled {
   --gingham-base: #eef6ff; --gingham-line: rgba(112, 176, 236, 0.42);
   --ground: #dff0ff; --ground-deep: #c4e0f7; --text-on-sky: #3f3a5c;
   --accent: #e8566f; --accent-deep: #c4223f; --accent-soft: #ffe4e9; --accent-ink: #a3173a;
-  --mix-a: #3b7fc4; --mix-b: #c4223f; --mix-c: #9e1632;
+  --mix-a: #c4223f; --mix-b: #c4223f; --mix-c: #9e1632;
   --rose: #c4223f;
-  --grad-strong: linear-gradient(135deg, #7fbdf0 0%, #f27d93 55%, #c4223f 100%);
-  --grad-edge: var(--accent); --grad-ink: var(--accent-ink);
+  /* Pearlescent ruby: deep red with a soft pearly sheen across the top, and no blue mixed in */
+  --grad-strong:
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.5), rgba(255, 214, 224, 0.16) 45%, transparent 70%),
+    linear-gradient(135deg, #e0405d 0%, #c4223f 52%, #9a1230 100%);
+  --grad-soft: linear-gradient(135deg, #ffeaf0, #ffd5de 55%, #ffe6ec);
+  --grad-glow: rgba(196, 34, 63, 0.3);
+  --grad-edge: #e8566f; --grad-ink: var(--accent-ink);
 }
 /* Pink gingham with strawberry red accents */
 :root[data-scene='strawberry'] {
