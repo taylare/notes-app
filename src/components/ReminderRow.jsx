@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
+import JellySprite from './JellySprite.jsx';
+import PixelItem from './PixelItem.jsx';
+import { DANCER_COLORWAYS } from './critterCasts.js';
 import useSwipeReveal from '../hooks/useSwipeReveal.js';
 import { formatDue, isOverdue, todayKey } from '../utils/dates.js';
 import { isPinnedLater } from '../utils/reminders.js';
 import { accentOf } from '../utils/lists.js';
 
-const CHECK_SHOW_MS = 1000;
+const CHECK_SHOW_MS = 1150; // long enough for the little sprite to draw the line and hop away
 const UNCHECK_SHOW_MS = 500;
 const LONG_PRESS_MS = 520;
 const SWIPE_OPEN_PX = 92; // how far the row slides to show its Delete button
@@ -40,6 +43,8 @@ export default function ReminderRow({
   }, []);
 
   const isDone = Boolean(reminder.completedAt) || show === 'checked';
+  // Each reminder gets its own colour of sprite, picked from its id so it is the same every time
+  const strikeColorway = DANCER_COLORWAYS[[...reminder.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % DANCER_COLORWAYS.length];
   const overdue = isOverdue(reminder);
 
   const handleToggle = (event) => {
@@ -127,6 +132,17 @@ export default function ReminderRow({
         <span className="reminder-title">
           {reminder.priority > 0 && <span className="reminder-priority">{'!'.repeat(reminder.priority)} </span>}
           {reminder.title}
+          {/* A tiny sprite rides the line as it is drawn across the words, pencil in hand */}
+          {show === 'checked' && (
+            <span className="strike-sprite" aria-hidden="true">
+              <span className="strike-sprite-body">
+                <JellySprite colorway={strikeColorway} eyes="happy" accessories={[]} label="" />
+                <span className="strike-pencil">
+                  <PixelItem item="✏️" />
+                </span>
+              </span>
+            </span>
+          )}
         </span>
         {notes && <span className="reminder-notes">{notes}</span>}
 

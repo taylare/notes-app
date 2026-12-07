@@ -1599,3 +1599,66 @@ body .style-title {
   width: 18px;
   height: 18px;
 }
+
+/* ------------------------------------------ the sprite that crosses it off -- */
+.reminder-row .reminder-title {
+  position: relative;
+}
+
+/* It runs along the line as the line is drawn (same timing as strike-draw), then hops away */
+.strike-sprite {
+  position: absolute;
+  left: 0;
+  top: 55%;
+  width: 28px;
+  margin-left: -14px;
+  transform: translateY(-82%);
+  pointer-events: none;
+  z-index: 2;
+  animation: strike-run 0.45s ease-out 0.1s both, strike-leave 0.35s ease-in 0.72s forwards;
+}
+
+.strike-sprite-body {
+  position: relative;
+  display: block;
+  animation: strike-hop 0.15s ease-in-out 0.1s 4 alternate;
+}
+
+/* The pencil sits at the sprite's side with its tip on the line */
+.strike-pencil {
+  position: absolute;
+  right: -9px;
+  bottom: -3px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+@keyframes strike-run {
+  from { left: 0; }
+  to { left: 100%; }
+}
+
+@keyframes strike-hop {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px) rotate(-4deg); }
+}
+
+@keyframes strike-leave {
+  to { opacity: 0; translate: 10px -14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strike-sprite {
+    display: none;
+  }
+}
+
+/* Emoji layer: bigger faces, and the emoji key in the bottom row is a face too */
+.vk-emoji-row .vk-key {
+  font-size: 1.5rem;
+  height: 48px;
+}
+
+.vk-emoji-key {
+  font-size: 1.3rem;
+}

@@ -3,10 +3,17 @@ import { createPortal } from 'react-dom';
 import Icon from './Icon.jsx';
 import { isVkField } from '../utils/virtualKeyboard.js';
 
-// The three layers of the keyboard: letters, then numbers, then extra symbols
-const LETTER_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
-const NUMBER_ROWS = ['1234567890', '-/:;()$&@"', '.,?!\'#%+='];
-const SYMBOL_ROWS = ['[]{}#%^*+=', '_\\|~<>€£¥•', '.,?!\'":;/'];
+// The four layers of the keyboard: letters, numbers, extra symbols and a small set of popular emoji
+const LETTER_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row) => Array.from(row));
+const NUMBER_ROWS = ['1234567890', '-/:;()$&@"', ".,?!'#%+="].map((row) => Array.from(row));
+const SYMBOL_ROWS = ['[]{}#%^*+=', '_\\|~<>€£¥•', ".,?!'\":;/"].map((row) => Array.from(row));
+
+// Thirty favourites, kept as whole strings because some (like the heart) are more than one character
+const EMOJI_ROWS = [
+  ['😊', '😂', '🥰', '😍', '😭', '😅', '🤣', '😘', '🥹', '😎'],
+  ['🤗', '😴', '🙏', '👍', '👏', '🎉', '❤️', '💖', '✨', '🌸'],
+  ['🐸', '🐝', '🍄', '🌈', '⭐', '🔥', '🎂', '🛒', '🏠', '🎁'],
+];
 
 const REPEAT_DELAY_MS = 380; // how long backspace is held before it starts repeating
 const REPEAT_RATE_MS = 55; // how fast it repeats once going
@@ -157,7 +164,8 @@ export default function VirtualKeyboard() {
 
   if (!isOpen) return null;
 
-  const rows = layer === 'letters' ? LETTER_ROWS : layer === 'numbers' ? NUMBER_ROWS : SYMBOL_ROWS;
+  const isEmoji = layer === 'emoji';
+  const rows = layer === 'letters' ? LETTER_ROWS : layer === 'numbers' ? NUMBER_ROWS : layer === 'symbols' ? SYMBOL_ROWS : EMOJI_ROWS;
   const shownCharacter = (character) => (isShifted && layer === 'letters' ? character.toUpperCase() : character);
 
   // preventDefault on pointer down keeps focus in the field, so the caret and keyboard stay put
@@ -168,18 +176,18 @@ export default function VirtualKeyboard() {
   return createPortal(
     <div className="vk" ref={panelRef} role="group" aria-label="Keyboard" onPointerDown={keep} onMouseDown={keep}>
       {rows.map((row, rowIndex) => (
-        <div key={row} className={`vk-row vk-row-${rowIndex}`}>
-          {rowIndex === 2 && (
+        <div key={rowIndex} className={`vk-row vk-row-${rowIndex} ${isEmoji ? 'vk-emoji-row' : ''}`}>
+          {rowIndex === 2 && !isEmoji && (
             <button {...keyProps(layer === 'letters' ? () => setIsShifted((on) => !on) : () => setLayer(layer === 'numbers' ? 'symbols' : 'numbers'))} className={`vk-key vk-wide ${layer === 'letters' && isShifted ? 'is-on' : ''}`} aria-label={layer === 'letters' ? 'Shift' : layer === 'numbers' ? 'More symbols' : 'Numbers'} aria-pressed={layer === 'letters' ? isShifted : undefined}>
               {layer === 'letters' ? <Icon name="shift" /> : layer === 'numbers' ? '#+=' : '123'}
             </button>
           )}
-          {Array.from(row).map((character) => (
+          {row.map((character) => (
             <button key={character} {...keyProps(() => typeKey(character))} className="vk-key">
               {shownCharacter(character)}
             </button>
           ))}
-          {rowIndex === 2 && (
+          {rowIndex === 2 && !isEmoji && (
             <button
               type="button"
               tabIndex={-1}
@@ -202,9 +210,31 @@ export default function VirtualKeyboard() {
         <button {...keyProps(() => setLayer(layer === 'letters' ? 'numbers' : 'letters'))} className="vk-key vk-wide" aria-label={layer === 'letters' ? 'Numbers' : 'Letters'}>
           {layer === 'letters' ? '123' : 'ABC'}
         </button>
+        {!isEmoji && (
+          <button {...keyProps(() => setLayer('emoji'))} className="vk-key vk-wide vk-emoji-key" aria-label="Emoji">
+            😊
+          </button>
+        )}
         <button {...keyProps(() => typeKey(' '))} className="vk-key vk-space" aria-label="Space">
           space
         </button>
+        {isEmoji && (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="vk-key vk-wide"
+            aria-label="Delete"
+            onPointerDown={(event) => {
+              event.preventDefault();
+              startBackspace();
+            }}
+            onPointerUp={stopRepeat}
+            onPointerLeave={stopRepeat}
+            onPointerCancel={stopRepeat}
+          >
+            <Icon name="backspace" />
+          </button>
+        )}
         <button {...keyProps(pressEnter)} className="vk-key vk-wide vk-enter">
           {enterLabel}
         </button>
