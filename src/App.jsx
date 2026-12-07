@@ -98,6 +98,7 @@ function readBackup(text) {
         dueTime: dueDate && TIME_KEY.test(reminder.dueTime) ? reminder.dueTime : null,
         repeat: dueDate && repeatValues.includes(reminder.repeat) ? reminder.repeat : 'none',
         flagged: Boolean(reminder.flagged),
+        pinOn: DATE_KEY.test(reminder.pinOn) ? reminder.pinOn : null,
         priority: [0, 1, 2, 3].includes(Number(reminder.priority)) ? Number(reminder.priority) : 0,
         tags: Array.isArray(reminder.tags) ? reminder.tags.filter((tag) => typeof tag === 'string').map((tag) => tag.slice(0, 40)) : [],
         completedAt: reminder.completedAt ? Number(reminder.completedAt) : null,

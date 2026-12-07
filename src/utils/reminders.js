@@ -21,6 +21,7 @@ export function buildReminder(fields = {}) {
     dueTime: null, // 'HH:MM', only with a dueDate
     repeat: 'none',
     flagged: false,
+    pinOn: null, // 'YYYY-MM-DD': hidden until this day, then pinned to the top until done
     priority: 0, // 0 none, 1 low, 2 medium, 3 high
     tags: [],
     completedAt: null,
@@ -52,6 +53,19 @@ export function completionPatch(reminder, now = new Date()) {
   return { completedAt: now.getTime() };
 }
 
+// ------------------------------------------------------------------ pinning --
+/** A pinned reminder that is waiting for its day: it stays out of every list and count until then. */
+export const isPinnedLater = (reminder, today) => Boolean(reminder.pinOn) && !reminder.completedAt && reminder.pinOn > today;
+
+/** A pinned reminder whose day has come: it floats to the top until it is done. */
+export const isPinnedNow = (reminder, today) => Boolean(reminder.pinOn) && !reminder.completedAt && reminder.pinOn <= today;
+
+/** Moves pinned reminders to the front without disturbing the order inside either group. */
+const pinnedFirst = (reminders, today) => [
+  ...reminders.filter((reminder) => isPinnedNow(reminder, today)),
+  ...reminders.filter((reminder) => !isPinnedNow(reminder, today)),
+];
+
 // ------------------------------------------------------------------ sorting --
 function dueSortValue(reminder) {
   return reminder.dueDate ? dueMoment(reminder.dueDate, reminder.dueTime).getTime() : Number.POSITIVE_INFINITY;
@@ -76,8 +90,9 @@ export function sortReminders(reminders, sort) {
 // ------------------------------------------------------------ smart lists --
 /** Does an open reminder belong in this view? Completed ones are handled separately. */
 function belongsInScope(reminder, scope, today) {
+  if (isPinnedLater(reminder, today)) return false; // waiting for its day
   if (scope === 'all') return true;
-  if (scope === 'today') return Boolean(reminder.dueDate) && reminder.dueDate <= today;
+  if (scope === 'today') return (Boolean(reminder.dueDate) && reminder.dueDate <= today) || isPinnedNow(reminder, today);
   if (scope === 'flagged') return reminder.flagged;
   if (isTagScope(scope)) return reminder.tags.includes(tagOf(scope));
   return reminder.listId === scope;
@@ -93,9 +108,10 @@ export function countReminders(reminders, now = new Date()) {
       counts.completed += 1;
       return;
     }
+    if (isPinnedLater(reminder, today)) return; // not counted until its day
     counts.all += 1;
     counts.byList[reminder.listId] = (counts.byList[reminder.listId] ?? 0) + 1;
-    if (reminder.dueDate && reminder.dueDate <= today) counts.today += 1;
+    if ((reminder.dueDate && reminder.dueDate <= today) || isPinnedNow(reminder, today)) counts.today += 1;
     if (reminder.flagged) counts.flagged += 1;
     reminder.tags.forEach((tag) => {
       counts.byTag[tag] = (counts.byTag[tag] ?? 0) + 1;
@@ -138,7 +154,7 @@ export function buildSections({ reminders, scope, lists, sort, showCompleted, li
   if (isRegularList) {
     const visible = open;
     const visibleIds = new Set(visible.map((reminder) => reminder.id));
-    const sorted = sortReminders(visible, sort);
+    const sorted = pinnedFirst(sortReminders(visible, sort), today);
 
     // A subtask sits under its parent. If the parent is hidden it stands on its own.
     const childrenOf = new Map();
@@ -177,16 +193,30 @@ export function buildSections({ reminders, scope, lists, sort, showCompleted, li
     else sections.push({ key, label, accent, icon, rows: [row(reminder)] });
   };
 
+  // Pinned reminders whose day has come sit in their own section at the very top
+  ordered.filter((reminder) => isPinnedNow(reminder, today)).forEach((reminder) => push('pinned', 'Pinned', null, reminder));
+  const unpinned = ordered.filter((reminder) => !isPinnedNow(reminder, today));
+
   if (scope === 'today') {
-    ordered.forEach((reminder) => (reminder.dueDate < today ? push('overdue', 'Overdue', null, reminder) : push('today', 'Today', null, reminder)));
+    unpinned.forEach((reminder) => (reminder.dueDate < today ? push('overdue', 'Overdue', null, reminder) : push('today', 'Today', null, reminder)));
   } else {
     // All, Flagged and tags are grouped by the list each reminder lives in
     const listOrder = lists.map((list) => list.id);
-    const byList = [...ordered].sort((first, second) => listOrder.indexOf(first.listId) - listOrder.indexOf(second.listId));
+    const byList = [...unpinned].sort((first, second) => listOrder.indexOf(first.listId) - listOrder.indexOf(second.listId));
     byList.forEach((reminder) => {
       const list = listById.get(reminder.listId);
       push(reminder.listId, list?.name ?? 'Reminders', list?.color ?? null, reminder, list?.icon ?? null);
     });
+  }
+
+  // The All list also shows what is still waiting for its day, so nothing is ever out of reach
+  if (scope === 'all') {
+    const waiting = reminders
+      .filter((reminder) => isPinnedLater(reminder, today))
+      .sort((first, second) => first.pinOn.localeCompare(second.pinOn) || first.createdAt - second.createdAt);
+    if (waiting.length > 0) {
+      sections.push({ key: 'waiting', label: `Waiting for their day (${waiting.length})`, accent: null, icon: null, rows: waiting.map(row) });
+    }
   }
 
   return sections;

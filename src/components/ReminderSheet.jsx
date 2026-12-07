@@ -63,6 +63,8 @@ export default function ReminderSheet({
   const [dueTime, setDueTime] = useState(start.dueTime ?? DEFAULT_TIME);
   const [repeat, setRepeat] = useState(start.repeat ?? 'none');
   const [flagged, setFlagged] = useState(Boolean(start.flagged));
+  const [hasPin, setHasPin] = useState(Boolean(start.pinOn));
+  const [pinOn, setPinOn] = useState(start.pinOn ?? addDays(todayKey(), 1)); // pinned reminders start out for tomorrow
   const [priority, setPriority] = useState(start.priority ?? 0);
   const [listId, setListId] = useState(start.listId);
   const [tagText, setTagText] = useState((start.tags ?? []).map((tag) => `#${tag}`).join(' '));
@@ -91,6 +93,7 @@ export default function ReminderSheet({
       dueTime: hasDate && hasTime ? dueTime : null,
       repeat: hasDate ? repeat : 'none',
       flagged,
+      pinOn: hasPin ? pinOn : null,
       priority,
       listId,
       tags: parseTagText(tagText),
@@ -196,6 +199,23 @@ export default function ReminderSheet({
         {/* Extras */}
         <div className="form-card">
           <Switch label="Flagged" icon="flag" isOn={flagged} onChange={setFlagged} />
+          {/* Hidden until the chosen day, then pinned to the top of its list and Today */}
+          <Switch label="Pin on a day" icon="pin" isOn={hasPin} onChange={setHasPin} />
+          {hasPin && (
+            <div className="form-extra">
+              <div className="day-chips">
+                {quickDays
+                  .filter((day) => day.label !== 'Today')
+                  .map((day) => (
+                    <button key={day.label} type="button" className={`day-chip ${pinOn === day.key ? 'is-on' : ''}`} onClick={() => setPinOn(day.key)}>
+                      {day.label}
+                    </button>
+                  ))}
+              </div>
+              <input className="text-field" type="date" min={today} value={pinOn} onChange={(event) => event.target.value && setPinOn(event.target.value)} aria-label="Pin on" />
+              <p className="form-hint">Hidden until this day, then it sits at the top until it is done.</p>
+            </div>
+          )}
           <div className="form-row stacked">
             <span className="row-label">Priority</span>
             <div className="segmented" role="radiogroup" aria-label="Priority">

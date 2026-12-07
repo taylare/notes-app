@@ -3,8 +3,8 @@
 /* App.jsx sets data-scene on <html> so the whole page follows along. */
 /* ------------------------------------------------------------------ */
 :root {
-  --font-body: 'Nunito Variable', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
-  --font-title: 'Cinzel', 'Cormorant Garamond', Georgia, serif; /* elegant serif for headings, shared with the Andiamo sites */
+  --font-body: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif; /* same font as the Cucina portal, used everywhere */
+  --font-title: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif; /* display font, same as the Cucina portal */
 
   --card-ink: #5a4a6b;
   --accent: #ff9ec1;

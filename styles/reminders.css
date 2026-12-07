@@ -1444,7 +1444,7 @@ body .sheet {
 }
 
 /* ------------------------------------------------ title font -- */
-/* Headings use the Cinzel serif; body text, buttons and inputs stay in the rounded body font. */
+/* Headings use Bricolage Grotesque; body text, buttons and inputs stay in the rounded body font. */
 body .app-title,
 body .section-title,
 body .card-title,
@@ -1453,6 +1453,24 @@ body .empty-title,
 body .sheet-title,
 body .style-title {
   font-family: var(--font-title);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* ------------------------------------------------ pinned on a day -- */
+.reminder-chip.is-pin {
+  background: color-mix(in srgb, var(--accent, #ff9fb0) 22%, white);
+  color: var(--ink, #5a4a6b);
+}
+
+/* A reminder waiting for its day (only seen in All) is dimmed */
+.reminder-row.is-waiting {
+  opacity: 0.6;
+}
+
+.form-hint {
+  margin: 2px 4px 0;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  opacity: 0.65;
 }

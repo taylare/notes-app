@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import useSwipeReveal from '../hooks/useSwipeReveal.js';
-import { formatDue, isOverdue } from '../utils/dates.js';
+import { formatDue, isOverdue, todayKey } from '../utils/dates.js';
+import { isPinnedLater } from '../utils/reminders.js';
 import { accentOf } from '../utils/lists.js';
 
 const CHECK_SHOW_MS = 1000;
@@ -61,6 +62,7 @@ export default function ReminderRow({
   const cancelLongPress = () => clearTimeout(longPressRef.current);
 
   const notes = firstLine(reminder.notes);
+  const isWaiting = isPinnedLater(reminder, todayKey()); // pinned for a day that has not come yet
   const classes = [
     'reminder-row',
     depth > 0 ? 'is-subtask' : '',
@@ -68,6 +70,7 @@ export default function ReminderRow({
     show === 'checked' ? 'just-checked' : '',
     show === 'unchecked' ? 'just-unchecked' : '',
     isActive ? 'is-active' : '',
+    isWaiting ? 'is-waiting' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -132,6 +135,12 @@ export default function ReminderRow({
             <span className={`reminder-chip ${overdue ? 'is-overdue' : ''}`}>
               {formatDue(reminder.dueDate, reminder.dueTime)}
               {reminder.repeat !== 'none' && <Icon name="repeat" />}
+            </span>
+          )}
+          {reminder.pinOn && !reminder.completedAt && (
+            <span className="reminder-chip is-pin">
+              <Icon name="pin" />
+              {isWaiting ? `Shows ${formatDue(reminder.pinOn, null)}` : 'Pinned'}
             </span>
           )}
           {reminder.flagged && (
