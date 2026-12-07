@@ -4,6 +4,7 @@
 /* ------------------------------------------------------------------ */
 :root {
   --font-body: 'Nunito Variable', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+  --font-title: 'Cinzel', 'Cormorant Garamond', Georgia, serif; /* elegant serif for headings, shared with the Andiamo sites */
 
   --card-ink: #5a4a6b;
   --accent: #ff9ec1;

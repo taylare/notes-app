@@ -314,7 +314,7 @@ export default function JellySprite({ colorway, eyes, accessories = [], tint, la
       if (!prefersReducedMotion) frame = requestAnimationFrame(render);
     };
 
-    frame = requestAnimationFrame(render);
+    render(performance.now()); // first frame now, so the sprite (and its hat) is never blank
     return () => cancelAnimationFrame(frame);
   }, [colorway, eyes, isCarrying, hasUmbrella, tint]);
 

@@ -51,11 +51,11 @@
 .held {
   position: absolute;
   left: 10%;
-  bottom: 58%;
+  bottom: 44%; /* the item's bottom edge meets the raised hands */
   width: 80%;
   aspect-ratio: 1;
   display: grid;
-  place-items: center;
+  place-items: end center; /* the item hugs the bottom of its box, next to the hands */
 }
 
 .held-item {
@@ -134,6 +134,17 @@
   0%, 50%, 100% { transform: translateY(0); }
   25% { transform: translateY(-14px); }
   75% { transform: translateY(-9px); }
+}
+/* Two copies of the same arc: swapping between them restarts the hop without remounting the sprite */
+.motion-jump.jump-even { animation-name: jump-arc-even; }
+.motion-jump.jump-odd { animation-name: jump-arc-odd; }
+@keyframes jump-arc-even {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(calc(var(--lift) * -1)); }
+}
+@keyframes jump-arc-odd {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(calc(var(--lift) * -1)); }
 }
 @keyframes jump-arc {
   0%, 100% { transform: translateY(0); }

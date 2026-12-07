@@ -1442,3 +1442,17 @@ body .sheet {
   width: 20px;
   height: 20px;
 }
+
+/* ------------------------------------------------ title font -- */
+/* Headings use the Cinzel serif; body text, buttons and inputs stay in the rounded body font. */
+body .app-title,
+body .section-title,
+body .card-title,
+body .list-card-title,
+body .empty-title,
+body .sheet-title,
+body .style-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}

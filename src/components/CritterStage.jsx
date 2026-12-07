@@ -146,7 +146,7 @@ export default function CritterStage({ cast, isCalm = false, cheerSignal = 0 }) 
               '--lift': `${critter.jumpLift}px`,
             }}
           >
-            <span key={`${member.id}-${critter.jumpKey}`} className={`critter-body ${motionClass}`}>
+            <span className={`critter-body ${motionClass} ${critter.action === 'jump' ? (critter.jumpKey % 2 ? 'jump-odd' : 'jump-even') : ''}`}>
               <span className={`critter-flip ${critter.facing < 0 ? 'is-flipped' : ''}`}>
                 <PixelSprite
                   creature={member.creature}
