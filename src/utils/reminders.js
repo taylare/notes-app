@@ -21,6 +21,8 @@ export function buildReminder(fields = {}) {
     dueTime: null, // 'HH:MM', only with a dueDate
     repeat: 'none',
     flagged: false,
+    isHeading: false, // a heading is a title that groups the reminders under it, not a reminder
+    headingId: null, // the heading this reminder sits under, inside its list
     pinOn: null, // 'YYYY-MM-DD': hidden until this day, then pinned to the top until done
     priority: 0, // 0 none, 1 low, 2 medium, 3 high
     tags: [],
@@ -90,6 +92,7 @@ export function sortReminders(reminders, sort) {
 // ------------------------------------------------------------ smart lists --
 /** Does an open reminder belong in this view? Completed ones are handled separately. */
 function belongsInScope(reminder, scope, today) {
+  if (reminder.isHeading) return false; // headings only group a list, they are never reminders themselves
   if (isPinnedLater(reminder, today)) return false; // waiting for its day
   if (scope === 'all') return true;
   if (scope === 'today') return (Boolean(reminder.dueDate) && reminder.dueDate <= today) || isPinnedNow(reminder, today);
@@ -104,6 +107,7 @@ export function countReminders(reminders, now = new Date()) {
   const counts = { today: 0, all: 0, flagged: 0, completed: 0, byList: {}, byTag: {} };
 
   reminders.forEach((reminder) => {
+    if (reminder.isHeading) return;
     if (reminder.completedAt) {
       counts.completed += 1;
       return;
@@ -128,7 +132,7 @@ export function countReminders(reminders, now = new Date()) {
  * lingering holds ids that were just ticked: they stay in place for a moment so their
  * check off animation can finish before they slip away into Completed.
  */
-export function buildSections({ reminders, scope, lists, sort, showCompleted, lingering, now = new Date() }) {
+export function buildSections({ reminders, headings = [], isSearching = false, scope, lists, sort, showCompleted, lingering, now = new Date() }) {
   const today = todayKey(now);
   const listById = new Map(lists.map((list) => [list.id, list]));
   const stays = (reminder) => !reminder.completedAt || lingering.has(reminder.id);
@@ -171,7 +175,20 @@ export function buildSections({ reminders, scope, lists, sort, showCompleted, li
         (childrenOf.get(reminder.id) ?? []).forEach((child) => rows.push({ reminder: child, depth: 1 }));
       });
 
-    const sections = [{ key: 'open', label: '', accent: null, rows }];
+    // Headings split the list: loose reminders first, then one section per heading in the order made
+    const listHeadings = headings.filter((heading) => heading.listId === scope).sort((first, second) => first.createdAt - second.createdAt);
+    const headingIds = new Set(listHeadings.map((heading) => heading.id));
+    const isLoose = ({ reminder }) => !reminder.headingId || !headingIds.has(reminder.headingId);
+    const sections = [{ key: 'open', label: '', accent: null, rows: rows.filter(isLoose) }];
+    listHeadings.forEach((heading) => {
+      sections.push({
+        key: `heading-${heading.id}`,
+        label: heading.title,
+        accent: null,
+        headingId: heading.id,
+        rows: rows.filter(({ reminder }) => reminder.headingId === heading.id),
+      });
+    });
 
     if (showCompleted) {
       const finished = reminders
@@ -181,7 +198,9 @@ export function buildSections({ reminders, scope, lists, sort, showCompleted, li
         sections.push({ key: 'completed', label: `Completed (${finished.length})`, accent: null, rows: finished.map(row) });
       }
     }
-    return sections.filter((section) => section.rows.length > 0);
+    // An empty heading stays so reminders can be added under it, except while searching
+    const hasHeadings = listHeadings.length > 0;
+    return sections.filter((section) => section.rows.length > 0 || (!isSearching && hasHeadings && (section.key === 'open' || section.headingId)));
   }
 
   // Smart lists and tags show everything flat, in due order

@@ -140,7 +140,7 @@ button:disabled {
 /* ------------------------------------------------------------------ */
 .app {
   position: relative;
-  height: var(--app-height);
+  height: calc(var(--app-height) - var(--vk-offset, 0px)); /* leaves room for the in-app keyboard */
   overflow: hidden;
 }
 

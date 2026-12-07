@@ -45,6 +45,7 @@ export default function ListPane({
   onMenu,
   onDelete,
   onQuickAdd,
+  onHeadingMenu,
   onNewReminder,
   listActions,
   cast,
@@ -83,6 +84,7 @@ export default function ListPane({
   const listOf = (reminder) => lists.find((list) => list.id === reminder.listId);
   const isEmpty = sections.length === 0;
   const lastIndex = sections.length - 1;
+  const hasHeadings = sections.some((section) => section.headingId);
 
   return (
     <section className="pane pane-list">
@@ -129,16 +131,30 @@ export default function ListPane({
                   </p>
                 </>
               )}
-              {canAdd && !query && <QuickAdd onAdd={onQuickAdd} />}
+              {canAdd && !query && <QuickAdd onAdd={(parsed) => onQuickAdd(parsed, null)} />}
             </div>
           ) : (
             sections.map((section, index) => (
               <div key={section.key} className="note-group">
                 <div className="card reminder-card" {...(index === 0 ? { 'data-platform': true } : {})}>
                   {section.label && (
-                    <h2 className="card-title">
+                    <h2 className={`card-title ${section.headingId ? 'is-heading' : ''}`}>
                       {section.icon && <ListSprite color={section.accent} icon={section.icon} />}
-                      {section.label}
+                      <span className="heading-text">{section.label}</span>
+                      {section.headingId && (
+                        <button
+                          type="button"
+                          className="heading-more"
+                          aria-label={`Options for ${section.label}`}
+                          aria-haspopup="menu"
+                          onClick={(event) => {
+                            const box = event.currentTarget.getBoundingClientRect();
+                            onHeadingMenu(section.headingId, box.right - 240, box.bottom + 6);
+                          }}
+                        >
+                          <Icon name="more" />
+                        </button>
+                      )}
                     </h2>
                   )}
                   {section.rows.map(({ reminder, depth }) => (
@@ -155,7 +171,10 @@ export default function ListPane({
                       onDelete={onDelete}
                     />
                   ))}
-                  {index === lastIndex && canAdd && !query && <QuickAdd onAdd={onQuickAdd} />}
+                  {/* With headings, every section can take a new reminder under its own heading */}
+                  {canAdd && !query && (hasHeadings ? true : index === lastIndex) && (
+                    <QuickAdd onAdd={(parsed) => onQuickAdd(parsed, section.headingId ?? null)} />
+                  )}
                 </div>
               </div>
             ))

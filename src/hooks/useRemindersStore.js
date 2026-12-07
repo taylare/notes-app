@@ -140,6 +140,20 @@ export default function useRemindersStore() {
       updateReminders: (ids, patch) => dispatch({ type: 'patch', ids, patch, now: Date.now() }),
       removeReminders: (ids) => dispatch({ type: 'remove', ids }),
 
+      /** Adds a heading to a list. A heading is stored like a reminder, flagged isHeading. */
+      addHeading(listId, title) {
+        const heading = buildReminder({ title: title.trim(), listId, isHeading: true });
+        dispatch({ type: 'add', reminders: [heading] });
+        return heading.id;
+      },
+
+      /** Removes a heading but keeps its reminders, which drop back to the loose part of the list */
+      removeHeading(id) {
+        const members = latestRef.current.reminders.filter((reminder) => reminder.headingId === id).map((reminder) => reminder.id);
+        if (members.length > 0) dispatch({ type: 'patch', ids: members, patch: { headingId: null }, now: Date.now() });
+        dispatch({ type: 'remove', ids: [id] });
+      },
+
       /**
        * Ticks or unticks a reminder. Says what happened so the screen can react: a repeating
        * reminder moves to its next date instead of finishing.

@@ -1,4 +1,5 @@
 import Icon from './Icon.jsx';
+import { vkField } from '../utils/virtualKeyboard.js';
 
 /** The pill shaped search box used at the top of the folders and the notes list. */
 export default function SearchField({ value, onChange, placeholder = 'Search' }) {
@@ -13,6 +14,7 @@ export default function SearchField({ value, onChange, placeholder = 'Search' })
         placeholder={placeholder}
         aria-label={placeholder}
         enterKeyHint="search"
+        {...vkField}
       />
       {value && (
         <button type="button" className="search-clear" onClick={() => onChange('')} aria-label="Clear search">

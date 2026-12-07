@@ -10,8 +10,9 @@ import ListPane from './components/ListPane.jsx';
 import ReminderSheet from './components/ReminderSheet.jsx';
 import ContextMenu from './components/ContextMenu.jsx';
 import Toast from './components/Toast.jsx';
+import VirtualKeyboard from './components/VirtualKeyboard.jsx';
 import { ConfirmSheet } from './components/Sheet.jsx';
-import { ListFormSheet, ListPickSheet, SettingsSheet } from './components/AppSheets.jsx';
+import { HeadingSheet, ListFormSheet, ListPickSheet, SettingsSheet } from './components/AppSheets.jsx';
 import { CASTS } from './components/critterCasts.js';
 import { REPEATS, addDays, dueMoment, formatDue, repeatLabel, todayKey } from './utils/dates.js';
 import { buzz } from './utils/ids.js';
@@ -58,6 +59,7 @@ const TIME_KEY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SCREEN_ORDER = { home: 0, list: 1 };
 
 function matchesQuery(reminder, query) {
+  if (reminder.isHeading) return false; // headings come from the list itself, not from search
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const haystack = `${reminder.title}\n${reminder.notes}\n${reminder.tags.map((tag) => `#${tag}`).join(' ')}`.toLowerCase();
@@ -98,6 +100,8 @@ function readBackup(text) {
         dueTime: dueDate && TIME_KEY.test(reminder.dueTime) ? reminder.dueTime : null,
         repeat: dueDate && repeatValues.includes(reminder.repeat) ? reminder.repeat : 'none',
         flagged: Boolean(reminder.flagged),
+        isHeading: Boolean(reminder.isHeading),
+        headingId: typeof reminder.headingId === 'string' ? reminder.headingId : null,
         pinOn: DATE_KEY.test(reminder.pinOn) ? reminder.pinOn : null,
         priority: [0, 1, 2, 3].includes(Number(reminder.priority)) ? Number(reminder.priority) : 0,
         tags: Array.isArray(reminder.tags) ? reminder.tags.filter((tag) => typeof tag === 'string').map((tag) => tag.slice(0, 40)) : [],
@@ -192,21 +196,26 @@ export default function App() {
     [reminders, listQuery],
   );
 
+  // Headings are stored with the reminders, so they are pulled out once here
+  const headings = useMemo(() => reminders.filter((reminder) => reminder.isHeading), [reminders]);
+
   const sections = useMemo(
     () =>
       buildSections({
         reminders: visibleReminders,
+        headings,
+        isSearching: Boolean(listQuery.trim()),
         scope: effectiveScope,
         lists,
         sort: prefs.sort,
         showCompleted: prefs.showCompleted,
         lingering,
       }),
-    [visibleReminders, effectiveScope, lists, prefs.sort, prefs.showCompleted, lingering],
+    [visibleReminders, headings, listQuery, effectiveScope, lists, prefs.sort, prefs.showCompleted, lingering],
   );
 
   const homeResults = useMemo(
-    () => sortReminders(reminders.filter((reminder) => matchesQuery(reminder, homeQuery)), 'due').slice(0, MAX_SEARCH_RESULTS),
+    () => sortReminders(reminders.filter((reminder) => !reminder.isHeading && matchesQuery(reminder, homeQuery)), 'due').slice(0, MAX_SEARCH_RESULTS),
     [reminders, homeQuery],
   );
 
@@ -266,11 +275,12 @@ export default function App() {
   }, [effectiveScope]);
 
   const quickAdd = useCallback(
-    (parsed) => {
+    (parsed, headingId = null) => {
       const defaults = defaultsForScope();
       actions.addReminder({
         title: parsed.title,
         listId: defaults.listId,
+        headingId,
         // What was typed wins over what the open list would have chosen
         dueDate: parsed.dueDate ?? defaults.dueDate,
         dueTime: parsed.dueDate ? parsed.dueTime : null,
@@ -410,6 +420,7 @@ export default function App() {
     const userList = isRegular ? store.lists.find((list) => list.id === effectiveScope) : null;
 
     return [
+      ...(isRegular ? [{ label: 'Add heading', icon: 'heading', onSelect: () => setSheet({ type: 'heading', listId: effectiveScope }) }] : []),
       ...(userList ? [{ label: 'Edit list', icon: 'edit', onSelect: () => setSheet({ type: 'list', list: userList }) }] : []),
       ...(hasCompletedHere
         ? [{ label: 'Clear completed', icon: 'trash', onSelect: () => askClearCompleted(isRegular ? effectiveScope : null) }]
@@ -417,6 +428,23 @@ export default function App() {
       ...(userList ? [{ label: 'Delete list', icon: 'trash', isDanger: true, onSelect: () => askDeleteList(userList) }] : []),
     ];
   }, [isSmartView, effectiveScope, reminders, counts.completed, store.lists, askClearCompleted, askDeleteList]);
+
+  /** Rename or remove a heading, from the menu beside its title */
+  const openHeadingMenu = useCallback(
+    (headingId, x, y) => {
+      const heading = headings.find((entry) => entry.id === headingId);
+      if (!heading) return;
+      setMenu({
+        x,
+        y,
+        items: [
+          { label: 'Rename heading', icon: 'edit', onSelect: () => setSheet({ type: 'heading', heading }) },
+          { label: 'Remove heading', icon: 'trash', isDanger: true, onSelect: () => { actions.removeHeading(heading.id); showToast('Heading removed, reminders kept'); } },
+        ],
+      });
+    },
+    [headings, actions, showToast],
+  );
 
   // ------------------------------------------------------------- alerts --
   // Every few seconds, announce reminders whose time has just arrived
@@ -567,6 +595,7 @@ export default function App() {
             onMenu={openReminderMenu}
             onDelete={deleteReminder}
             onQuickAdd={quickAdd}
+            onHeadingMenu={openHeadingMenu}
             onNewReminder={newReminder}
             listActions={listActions}
             cast={listCast}
@@ -582,6 +611,7 @@ export default function App() {
           reminder={editing}
           defaults={sheet.defaults}
           lists={lists}
+          headings={headings}
           subtasks={editing ? sortReminders(reminders.filter((reminder) => reminder.parentId === editing.id), 'created') : []}
           onSave={(fields) => saveReminder(editing, fields)}
           onDelete={() => deleteReminder(editing)}
@@ -589,6 +619,13 @@ export default function App() {
           onToggleSubtask={(subtask) => actions.toggleComplete(subtask.id)}
           onRemoveSubtask={(subtask) => actions.removeReminders([subtask.id])}
           onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet?.type === 'heading' && (
+        <HeadingSheet
+          heading={sheet.heading}
+          onClose={() => setSheet(null)}
+          onSave={(title) => (sheet.heading ? actions.updateReminder(sheet.heading.id, { title }) : actions.addHeading(sheet.listId, title))}
         />
       )}
       {sheet?.type === 'list' && (
@@ -605,7 +642,7 @@ export default function App() {
           onClose={() => setSheet(null)}
           onPick={(listId) => {
             const childIds = reminders.filter((reminder) => reminder.parentId === sheet.id).map((reminder) => reminder.id);
-            actions.updateReminders([sheet.id, ...childIds], { listId });
+            actions.updateReminders([sheet.id, ...childIds], { listId, headingId: null });
             showToast('Moved');
           }}
         />
@@ -634,6 +671,7 @@ export default function App() {
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
 
       <Toast message={toast} />
+      <VirtualKeyboard />
       <LoadingScreen isVisible={!isLoaded || !hasWaitedForLoading} />
     </div>
   );

@@ -1278,11 +1278,11 @@ body .reminder-row.is-done .reminder-check::before {
 /* Pop ups are sized to what is actually visible, so the keyboard never hides the Add button. */
 body .sheet-backdrop {
   inset: 0 0 auto 0;
-  height: var(--app-height, 100dvh);
+  height: calc(var(--app-height, 100dvh) - var(--vk-offset, 0px));
 }
 
 body .sheet {
-  max-height: min(calc(var(--app-height, 100dvh) - 14px), 760px);
+  max-height: min(calc(var(--app-height, 100dvh) - var(--vk-offset, 0px) - 14px), 760px);
 }
 
 /* The keyboard covers the home indicator, so no safe area padding, and everything is tighter */
@@ -1473,4 +1473,129 @@ body .style-title {
   font-size: 0.8rem;
   font-weight: 700;
   opacity: 0.65;
+}
+
+/* ------------------------------------------------ in-app keyboard -- */
+.vk {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 60; /* above pop ups */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 6px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 240, 248, 0.96));
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  border-top: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 -10px 30px rgba(90, 74, 107, 0.18);
+  border-radius: 22px 22px 0 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: vk-up 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+}
+
+@keyframes vk-up {
+  from { transform: translateY(40%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.vk-row {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.vk-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--card-ink, #5a4a6b);
+  background: #ffffff;
+  box-shadow: 0 2px 0 rgba(90, 74, 107, 0.16), 0 6px 12px rgba(150, 120, 190, 0.1);
+  cursor: pointer;
+}
+
+/* Pressing a key dips it and tints it with the sky gradient */
+.vk-key:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  background-image: var(--grad-strong, linear-gradient(135deg, #ff9ec1, #a99cf0));
+  color: #fff;
+}
+
+.vk-key .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.vk-wide {
+  flex: 1.5 1 0;
+  background: color-mix(in srgb, var(--accent, #ff9fb0) 16%, white);
+  font-size: 0.95rem;
+}
+
+.vk-key.is-on {
+  background-image: var(--grad-strong, linear-gradient(135deg, #ff9ec1, #a99cf0));
+  color: #fff;
+}
+
+.vk-space {
+  flex: 5 1 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.vk-enter {
+  flex: 1.8 1 0;
+  background-image: var(--grad-strong, linear-gradient(135deg, #ff9ec1, #a99cf0));
+  color: #fff;
+  text-transform: capitalize;
+}
+
+/* The home row sits slightly in from the edges, like a real keyboard */
+.vk-row-1 {
+  padding: 0 4.5%;
+}
+
+/* ------------------------------------------------ headings in a list -- */
+.card-title.is-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title .heading-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.heading-more {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #ff9fb0) 14%, white);
+  color: inherit;
+  cursor: pointer;
+}
+
+.heading-more .icon {
+  width: 18px;
+  height: 18px;
 }

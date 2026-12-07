@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
+import { vkField } from '../utils/virtualKeyboard.js';
 import ListSprite from './ListSprite.jsx';
 import { SKIES } from '../hooks/useSky.js';
 import { DEFAULT_ICON, LIST_COLORS, LIST_ICONS } from '../utils/lists.js';
+import { MAX_TITLE_LENGTH } from '../utils/reminders.js';
 
 const MAX_LIST_NAME = 40;
 
@@ -37,6 +39,7 @@ export function ListFormSheet({ list, onSave, onClose }) {
             placeholder="List name"
             aria-label="List name"
             enterKeyHint="done"
+            {...vkField}
           />
         </div>
 
@@ -220,6 +223,42 @@ export function SettingsSheet({ prefs, onPref, alertsHint, onAlertsChange, onExp
           />
         </div>
       </div>
+    </Sheet>
+  );
+}
+
+/** Make or rename a heading, a title that groups the reminders under it inside a list. */
+export function HeadingSheet({ heading, onSave, onClose }) {
+  const [title, setTitle] = useState(heading?.title ?? '');
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+    onSave(title.trim());
+    onClose();
+  };
+
+  return (
+    <Sheet title={heading ? 'Rename heading' : 'New heading'} onClose={onClose} size="small">
+      <form onSubmit={submit} className="reminder-form">
+        <div className="form-card">
+          <input
+            className="title-input"
+            value={title}
+            maxLength={MAX_TITLE_LENGTH}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Heading, like Groceries"
+            aria-label="Heading"
+            enterKeyHint="done"
+            {...vkField}
+          />
+        </div>
+        <div className="sheet-footer">
+          <button type="submit" className="pill-button is-wide is-primary" disabled={!title.trim()}>
+            {heading ? 'Save' : 'Add heading'}
+          </button>
+        </div>
+      </form>
     </Sheet>
   );
 }

@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
 import { formatDue } from '../utils/dates.js';
 import { parsePastedList, parseQuickAdd } from '../utils/quickAdd.js';
 import { MAX_TITLE_LENGTH } from '../utils/reminders.js';
+import { vkSubmitField } from '../utils/virtualKeyboard.js';
 
 /**
  * The "New Reminder" line at the bottom of a list. Typing "Call mum tomorrow 5pm #family !!"
@@ -50,6 +51,7 @@ export default function QuickAdd({ onAdd }) {
           aria-label="New reminder"
           enterKeyHint="done"
           autoComplete="off"
+          {...vkSubmitField}
         />
         {understood.length > 0 && (
           <span className="quick-add-hint" aria-live="polite">

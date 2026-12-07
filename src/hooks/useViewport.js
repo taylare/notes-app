@@ -28,12 +28,12 @@ export function useVisibleHeight() {
     const viewport = window.visualViewport;
     const update = () => {
       const height = viewport ? viewport.height : window.innerHeight;
-      document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`);
+      document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`); // the in-app keyboard is subtracted in CSS via --vk-offset
       // The keyboard is open when a lot of the screen has gone missing
       const keyboardIsOpen = window.innerHeight - height > 140;
       setIsKeyboardOpen(keyboardIsOpen);
       // Lets the CSS tighten pop up forms while the keyboard takes half the screen
-      document.documentElement.dataset.keyboard = keyboardIsOpen ? 'open' : 'closed';
+      document.documentElement.dataset.keyboard = keyboardIsOpen || document.documentElement.dataset.vk === 'open' ? 'open' : 'closed';
       // iOS scrolls the whole page up to show the caret, which would drag the app off screen
       if (viewport && viewport.offsetTop !== 0) window.scrollTo(0, 0);
     };

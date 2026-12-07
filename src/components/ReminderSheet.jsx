@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Sheet from './Sheet.jsx';
 import Icon from './Icon.jsx';
+import { vkField } from '../utils/virtualKeyboard.js';
 import ListSprite from './ListSprite.jsx';
 import { REPEATS, addDays, todayKey } from '../utils/dates.js';
 import { MAX_TITLE_LENGTH, parseTagText } from '../utils/reminders.js';
@@ -45,6 +46,7 @@ export default function ReminderSheet({
   reminder,
   defaults,
   lists,
+  headings = [],
   subtasks,
   onSave,
   onDelete,
@@ -67,6 +69,9 @@ export default function ReminderSheet({
   const [pinOn, setPinOn] = useState(start.pinOn ?? addDays(todayKey(), 1)); // pinned reminders start out for tomorrow
   const [priority, setPriority] = useState(start.priority ?? 0);
   const [listId, setListId] = useState(start.listId);
+  const [headingId, setHeadingId] = useState(start.headingId ?? null);
+  // Only the headings of the chosen list can be picked
+  const listHeadings = headings.filter((heading) => heading.listId === listId).sort((first, second) => first.createdAt - second.createdAt);
   const [tagText, setTagText] = useState((start.tags ?? []).map((tag) => `#${tag}`).join(' '));
   const [subtaskTitle, setSubtaskTitle] = useState('');
 
@@ -96,6 +101,7 @@ export default function ReminderSheet({
       pinOn: hasPin ? pinOn : null,
       priority,
       listId,
+      headingId: listHeadings.some((heading) => heading.id === headingId) ? headingId : null,
       tags: parseTagText(tagText),
     });
     onClose();
@@ -115,7 +121,7 @@ export default function ReminderSheet({
   ];
 
   return (
-    <Sheet title={reminder ? 'Details' : 'New reminder'} onClose={onClose} focusFirstField={!reminder}>
+    <Sheet title={reminder ? 'Details' : 'New reminder'} onClose={onClose} focusFirstField={false}>
       <form onSubmit={submit} className="reminder-form">
         {/* What it is */}
         <div className="form-card">
@@ -127,6 +133,7 @@ export default function ReminderSheet({
             placeholder="Title"
             aria-label="Title"
             enterKeyHint="done"
+            {...vkField}
           />
           <textarea
             className="notes-input"
@@ -135,6 +142,7 @@ export default function ReminderSheet({
             placeholder="Notes"
             aria-label="Notes"
             rows={2}
+            {...vkField}
           />
         </div>
 
@@ -187,13 +195,35 @@ export default function ReminderSheet({
                 role="radio"
                 aria-checked={listId === list.id}
                 className={`list-chip ${listId === list.id ? 'is-on' : ''}`}
-                onClick={() => setListId(list.id)}
+                onClick={() => {
+                  setListId(list.id);
+                  setHeadingId(null); // a heading belongs to one list
+                }}
               >
                 <ListSprite color={list.color} icon={list.icon} />
                 <span>{list.name}</span>
               </button>
             ))}
           </div>
+          {listHeadings.length > 0 && (
+            <>
+              <p className="form-heading">Heading</p>
+              <div className="list-chips" role="radiogroup" aria-label="Heading">
+                {[{ id: null, title: 'None' }, ...listHeadings].map((heading) => (
+                  <button
+                    key={heading.id ?? 'none'}
+                    type="button"
+                    role="radio"
+                    aria-checked={headingId === heading.id}
+                    className={`list-chip ${headingId === heading.id ? 'is-on' : ''}`}
+                    onClick={() => setHeadingId(heading.id)}
+                  >
+                    <span>{heading.title}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Extras */}
@@ -245,6 +275,8 @@ export default function ReminderSheet({
               aria-label="Tags"
               autoCapitalize="none"
               autoCorrect="off"
+              {...vkField}
+              data-vk="lower"
             />
           </label>
           <label className="form-row">
@@ -257,9 +289,11 @@ export default function ReminderSheet({
               onChange={(event) => setUrl(event.target.value)}
               placeholder="URL"
               aria-label="URL"
-              inputMode="url"
               autoCapitalize="none"
               autoCorrect="off"
+              {...vkField}
+              data-vk="lower"
+              data-vk-layer="numbers"
             />
           </label>
           {link && (
@@ -292,6 +326,7 @@ export default function ReminderSheet({
             <div className="subtask-add">
               <input
                 className="row-input"
+                {...vkField}
                 value={subtaskTitle}
                 maxLength={MAX_TITLE_LENGTH}
                 onChange={(event) => setSubtaskTitle(event.target.value)}
