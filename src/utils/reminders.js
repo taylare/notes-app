@@ -135,7 +135,8 @@ export function countReminders(reminders, now = new Date()) {
 export function buildSections({ reminders, headings = [], isSearching = false, scope, lists, sort, showCompleted, lingering, now = new Date() }) {
   const today = todayKey(now);
   const listById = new Map(lists.map((list) => [list.id, list]));
-  const stays = (reminder) => !reminder.completedAt || lingering.has(reminder.id);
+  // Crossed off reminders stay where they are, struck through, unless they are set to hide
+  const stays = (reminder) => !reminder.completedAt || lingering.has(reminder.id) || showCompleted;
 
   const row = (reminder) => ({ reminder, depth: 0 });
 
@@ -190,14 +191,6 @@ export function buildSections({ reminders, headings = [], isSearching = false, s
       });
     });
 
-    if (showCompleted) {
-      const finished = reminders
-        .filter((reminder) => reminder.completedAt && !lingering.has(reminder.id) && reminder.listId === scope)
-        .sort((first, second) => second.completedAt - first.completedAt);
-      if (finished.length > 0) {
-        sections.push({ key: 'completed', label: `Completed (${finished.length})`, accent: null, rows: finished.map(row) });
-      }
-    }
     // An empty heading stays so reminders can be added under it, except while searching
     const hasHeadings = listHeadings.length > 0;
     return sections.filter((section) => section.rows.length > 0 || (!isSearching && hasHeadings && (section.key === 'open' || section.headingId)));
@@ -217,7 +210,7 @@ export function buildSections({ reminders, headings = [], isSearching = false, s
   const unpinned = ordered.filter((reminder) => !isPinnedNow(reminder, today));
 
   if (scope === 'today') {
-    unpinned.forEach((reminder) => (reminder.dueDate < today ? push('overdue', 'Overdue', null, reminder) : push('today', 'Today', null, reminder)));
+    unpinned.forEach((reminder) => (reminder.dueDate < today && !reminder.completedAt ? push('overdue', 'Overdue', null, reminder) : push('today', 'Today', null, reminder)));
   } else {
     // All, Flagged and tags are grouped by the list each reminder lives in
     const listOrder = lists.map((list) => list.id);

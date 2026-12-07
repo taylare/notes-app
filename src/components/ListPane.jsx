@@ -68,8 +68,8 @@ export default function ListPane({
   };
 
   const optionItems = [
-    ...(!isSmart
-      ? [{ label: prefs.showCompleted ? 'Hide completed' : 'Show completed', icon: 'check', onSelect: () => onPref('showCompleted', !prefs.showCompleted) }]
+    ...(!isCompletedView
+      ? [{ label: prefs.showCrossedOff ? 'Hide crossed off' : 'Show crossed off', icon: 'check', onSelect: () => onPref('showCrossedOff', !prefs.showCrossedOff) }]
       : []),
     ...Object.entries(SORT_LABELS).map(([key, label]) => ({
       label: `Sort by ${label.toLowerCase()}`,

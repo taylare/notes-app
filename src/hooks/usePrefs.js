@@ -6,7 +6,7 @@ const STORAGE_KEY = 'reminders:prefs';
 const DEFAULT_PREFS = {
   sky: 'auto', // auto follows the clock, or pick one of SKIES
   sort: 'created', // created | due | priority | title
-  showCompleted: false, // whether finished reminders stay at the bottom of a list
+  showCrossedOff: true, // crossed off reminders stay in their list, struck through, until hidden
   critters: true,
   alerts: false, // ping at the due time while the app is open
 };

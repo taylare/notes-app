@@ -208,10 +208,10 @@ export default function App() {
         scope: effectiveScope,
         lists,
         sort: prefs.sort,
-        showCompleted: prefs.showCompleted,
+        showCompleted: prefs.showCrossedOff,
         lingering,
       }),
-    [visibleReminders, headings, listQuery, effectiveScope, lists, prefs.sort, prefs.showCompleted, lingering],
+    [visibleReminders, headings, listQuery, effectiveScope, lists, prefs.sort, prefs.showCrossedOff, lingering],
   );
 
   const homeResults = useMemo(

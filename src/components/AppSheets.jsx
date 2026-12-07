@@ -186,10 +186,10 @@ export function SettingsSheet({ prefs, onPref, alertsHint, onAlertsChange, onExp
       />
 
       <Switch
-        label="Show completed"
-        hint="Finished reminders stay at the bottom of their list."
-        isOn={prefs.showCompleted}
-        onChange={(value) => onPref('showCompleted', value)}
+        label="Show crossed off"
+        hint="Ticked reminders stay in their list with a line through them."
+        isOn={prefs.showCrossedOff}
+        onChange={(value) => onPref('showCrossedOff', value)}
       />
       <Switch label="Alerts" hint={alertsHint} isOn={prefs.alerts} onChange={onAlertsChange} />
       <Switch
