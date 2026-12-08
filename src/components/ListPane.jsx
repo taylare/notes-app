@@ -39,6 +39,8 @@ export default function ListPane({
   onToggleTag,
   prefs,
   onPref,
+  crossedOffShown,
+  onToggleCrossedOff,
   canGoBack,
   icon,
   backLabel,
@@ -74,8 +76,9 @@ export default function ListPane({
   };
 
   const optionItems = [
-    ...(!isCompletedView
-      ? [{ label: prefs.showCrossedOff ? 'Hide crossed off' : 'Show crossed off', icon: 'check', onSelect: () => onPref('showCrossedOff', !prefs.showCrossedOff) }]
+    // The choice belongs to this list, so smart views and tag views do not offer it
+    ...(!isCompletedView && !isSmart
+      ? [{ label: crossedOffShown ? 'Hide crossed off' : 'Show crossed off', icon: 'check', onSelect: onToggleCrossedOff }]
       : []),
     ...Object.entries(SORT_LABELS).map(([key, label]) => ({
       label: `Sort by ${label.toLowerCase()}`,

@@ -136,7 +136,9 @@ export function buildSections({ reminders, headings = [], isSearching = false, s
   const today = todayKey(now);
   const listById = new Map(lists.map((list) => [list.id, list]));
   // Crossed off reminders stay where they are, struck through, unless they are set to hide
-  const stays = (reminder) => !reminder.completedAt || lingering.has(reminder.id) || showCompleted;
+  // showCompleted may be a boolean or a per-reminder check (each list decides for itself)
+  const showsCrossedOff = typeof showCompleted === 'function' ? showCompleted : () => showCompleted;
+  const stays = (reminder) => !reminder.completedAt || lingering.has(reminder.id) || showsCrossedOff(reminder);
 
   const row = (reminder) => ({ reminder, depth: 0 });
 

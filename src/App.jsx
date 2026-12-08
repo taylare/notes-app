@@ -219,6 +219,16 @@ export default function App() {
   // Headings are stored with the reminders, so they are pulled out once here
   const headings = useMemo(() => reminders.filter((reminder) => reminder.isHeading), [reminders]);
 
+  // Each list remembers its own choice, falling back to the default in settings
+  const showsCrossedOff = useCallback(
+    (listId) => prefs.crossedOffByList?.[listId] ?? prefs.showCrossedOff,
+    [prefs.crossedOffByList, prefs.showCrossedOff],
+  );
+  const toggleListCrossedOff = useCallback(
+    (listId) => setPref('crossedOffByList', { ...prefs.crossedOffByList, [listId]: !showsCrossedOff(listId) }),
+    [prefs.crossedOffByList, setPref, showsCrossedOff],
+  );
+
   const sections = useMemo(
     () =>
       buildSections({
@@ -228,10 +238,10 @@ export default function App() {
         scope: effectiveScope,
         lists,
         sort: prefs.sort,
-        showCompleted: prefs.showCrossedOff,
+        showCompleted: (reminder) => showsCrossedOff(reminder.listId),
         lingering,
       }),
-    [visibleReminders, headings, listQuery, tagFilter, effectiveScope, lists, prefs.sort, prefs.showCrossedOff, lingering],
+    [visibleReminders, headings, listQuery, tagFilter, effectiveScope, lists, prefs.sort, showsCrossedOff, lingering],
   );
 
   const homeResults = useMemo(
@@ -615,6 +625,8 @@ export default function App() {
             onQuery={setListQuery}
             prefs={prefs}
             onPref={setPref}
+            crossedOffShown={showsCrossedOff(effectiveScope)}
+            onToggleCrossedOff={() => toggleListCrossedOff(effectiveScope)}
             canGoBack={!isWide}
             backLabel="Lists"
             onBack={goBack}

@@ -6,7 +6,8 @@ const STORAGE_KEY = 'reminders:prefs';
 const DEFAULT_PREFS = {
   sky: 'auto', // auto follows the clock, or pick one of SKIES
   sort: 'created', // created | due | priority | title
-  showCrossedOff: true, // crossed off reminders stay in their list, struck through, until hidden
+  showCrossedOff: true, // default for lists that have not chosen: crossed off items stay, struck through
+  crossedOffByList: {}, // per-list override of showCrossedOff, keyed by list id
   critters: true,
   alerts: false, // ping at the due time while the app is open
 };

@@ -186,8 +186,8 @@ export function SettingsSheet({ prefs, onPref, alertsHint, onAlertsChange, onExp
       />
 
       <Switch
-        label="Show crossed off"
-        hint="Ticked reminders stay in their list with a line through them."
+        label="Show crossed off by default"
+        hint="Each list can override this from its own ••• menu."
         isOn={prefs.showCrossedOff}
         onChange={(value) => onPref('showCrossedOff', value)}
       />
