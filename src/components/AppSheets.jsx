@@ -225,6 +225,51 @@ export function SettingsSheet({ prefs, onPref, alertsHint, onAlertsChange, onExp
   );
 }
 
+/** Shows a list as plain text, one item per line, ready to copy into notes, a message or a spreadsheet. */
+export function ExportListSheet({ title, buildText, onCopied, onClose }) {
+  const [includeCrossedOff, setIncludeCrossedOff] = useState(false);
+  const text = buildText(includeCrossedOff);
+  const fieldRef = useRef(null);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Older browsers: select the text and use the legacy copy command instead
+      fieldRef.current?.select();
+      document.execCommand('copy');
+    }
+    onCopied();
+    onClose();
+  };
+
+  return (
+    <Sheet title={`Copy ${title}`} onClose={onClose}>
+      <div className="reminder-form">
+        <div className="form-card">
+          <textarea
+            ref={fieldRef}
+            className="export-text"
+            value={text}
+            readOnly
+            rows={Math.min(Math.max(text.split('\n').length, 3), 12)}
+            aria-label="List as text"
+            placeholder="Nothing to copy yet"
+          />
+        </div>
+        <div className="form-card">
+          <Switch label="Include crossed off" hint="Written with an x in front." isOn={includeCrossedOff} onChange={setIncludeCrossedOff} />
+        </div>
+        <div className="sheet-footer">
+          <button type="button" className="pill-button is-wide is-primary" disabled={!text} onClick={copy}>
+            Copy
+          </button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
 /** Make or rename a heading, a title that groups the reminders under it inside a list. */
 export function HeadingSheet({ heading, onSave, onClose }) {
   const [title, setTitle] = useState(heading?.title ?? '');

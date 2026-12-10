@@ -1828,3 +1828,20 @@ body .tag-chip.is-active {
   position: absolute;
   inset: -5px -2.5px;
 }
+
+/* ---------------------------------------------------- copy a list as text -- */
+.export-text {
+  width: 100%;
+  min-height: 90px;
+  padding: 4px 2px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--card-ink, #5a4a6b);
+  background: transparent;
+  white-space: pre;
+  overflow: auto;
+}

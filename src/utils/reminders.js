@@ -132,6 +132,30 @@ export function countReminders(reminders, now = new Date()) {
  * lingering holds ids that were just ticked: they stay in place for a moment so their
  * check off animation can finish before they slip away into Completed.
  */
+/**
+ * Turns the sections shown on screen into plain text, one item per line:
+ *   item1
+ *   item2
+ * A heading becomes its own line with a blank line before it, and subtasks are indented two spaces.
+ * @param {Array} sections  Result of buildSections
+ * @param {boolean} includeCrossedOff  Keep ticked items (written with an "x" in front)
+ * @returns {string}
+ */
+export function sectionsToText(sections, includeCrossedOff = false) {
+  const blocks = sections.map((section) => {
+    const lines = [];
+    section.rows.forEach(({ reminder, depth }) => {
+      if (reminder.completedAt && !includeCrossedOff) return;
+      const mark = reminder.completedAt ? 'x ' : '';
+      lines.push(`${'  '.repeat(depth ?? 0)}${mark}${reminder.title}`);
+    });
+    // Only user made headings get a title line, date groups in smart views do not
+    if (section.headingId && lines.length > 0) lines.unshift(section.label);
+    return lines.join('\n');
+  });
+  return blocks.filter(Boolean).join('\n\n');
+}
+
 export function buildSections({ reminders, headings = [], isSearching = false, scope, lists, sort, showCompleted, lingering, now = new Date() }) {
   const today = todayKey(now);
   const listById = new Map(lists.map((list) => [list.id, list]));

@@ -12,7 +12,7 @@ import ContextMenu from './components/ContextMenu.jsx';
 import Toast from './components/Toast.jsx';
 import VirtualKeyboard from './components/VirtualKeyboard.jsx';
 import { ConfirmSheet } from './components/Sheet.jsx';
-import { HeadingSheet, ListFormSheet, ListPickSheet, SettingsSheet } from './components/AppSheets.jsx';
+import { ExportListSheet, HeadingSheet, ListFormSheet, ListPickSheet, SettingsSheet } from './components/AppSheets.jsx';
 import { CASTS } from './components/critterCasts.js';
 import { REPEATS, addDays, dueMoment, formatDue, repeatLabel, todayKey } from './utils/dates.js';
 import { buzz } from './utils/ids.js';
@@ -30,6 +30,7 @@ import {
 } from './utils/lists.js';
 import {
   MAX_TITLE_LENGTH,
+  sectionsToText,
   buildReminder,
   belongsInScope,
   buildSections,
@@ -244,6 +245,25 @@ export default function App() {
     [visibleReminders, headings, listQuery, tagFilter, effectiveScope, lists, prefs.sort, showsCrossedOff, lingering],
   );
 
+  /** The current view as plain text, built fresh so the sheet can switch crossed off items on and off */
+  const buildExportText = useCallback(
+    (includeCrossedOff) =>
+      sectionsToText(
+        buildSections({
+          reminders: visibleReminders,
+          headings,
+          isSearching: Boolean(listQuery.trim()) || tagFilter.length > 0,
+          scope: effectiveScope,
+          lists,
+          sort: prefs.sort,
+          showCompleted: includeCrossedOff,
+          lingering: new Set(),
+        }),
+        includeCrossedOff,
+      ),
+    [visibleReminders, headings, listQuery, tagFilter, effectiveScope, lists, prefs.sort],
+  );
+
   const homeResults = useMemo(
     () => sortReminders(reminders.filter((reminder) => !reminder.isHeading && matchesQuery(reminder, homeQuery)), 'due').slice(0, MAX_SEARCH_RESULTS),
     [reminders, homeQuery],
@@ -456,6 +476,7 @@ export default function App() {
     return [
       ...(isRegular ? [{ label: 'Add heading', icon: 'heading', onSelect: () => setSheet({ type: 'heading', listId: effectiveScope }) }] : []),
       ...(userList ? [{ label: 'Edit list', icon: 'edit', onSelect: () => setSheet({ type: 'list', list: userList }) }] : []),
+      ...(effectiveScope !== 'completed' ? [{ label: 'Copy as text', icon: 'duplicate', onSelect: () => setSheet({ type: 'export' }) }] : []),
       ...(hasCompletedHere
         ? [{ label: 'Clear completed', icon: 'trash', onSelect: () => askClearCompleted(isRegular ? effectiveScope : null) }]
         : []),
@@ -671,6 +692,14 @@ export default function App() {
           heading={sheet.heading}
           onClose={() => setSheet(null)}
           onSave={(title) => (sheet.heading ? actions.updateReminder(sheet.heading.id, { title }) : actions.addHeading(sheet.listId, title))}
+        />
+      )}
+      {sheet?.type === 'export' && (
+        <ExportListSheet
+          title={scopeInfo.name}
+          buildText={buildExportText}
+          onCopied={() => showToast('Copied')}
+          onClose={() => setSheet(null)}
         />
       )}
       {sheet?.type === 'list' && (
