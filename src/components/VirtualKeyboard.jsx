@@ -65,6 +65,10 @@ export default function VirtualKeyboard() {
   const [enterLabel, setEnterLabel] = useState('done');
   const panelRef = useRef(null);
   const repeatRef = useRef({ delay: null, rate: null });
+  const actionsRef = useRef({}); // key id -> what it does, refreshed every render so it never goes stale
+  const activeKeyRef = useRef(null); // the key button the finger is on right now
+  const isDownRef = useRef(false);
+  const [downKey, setDownKey] = useState(null); // drives the pressed look and the preview bubble
 
   /** Syncs the shift key with where the caret is */
   const refreshShift = useCallback(() => setIsShifted(wantsCapital(focusedField())), []);
@@ -168,74 +172,126 @@ export default function VirtualKeyboard() {
   const rows = layer === 'letters' ? LETTER_ROWS : layer === 'numbers' ? NUMBER_ROWS : layer === 'symbols' ? SYMBOL_ROWS : EMOJI_ROWS;
   const shownCharacter = (character) => (isShifted && layer === 'letters' ? character.toUpperCase() : character);
 
-  // preventDefault on pointer down keeps focus in the field, so the caret and keyboard stay put
-  const keep = (event) => event.preventDefault();
+  // The key under a screen point, so the key you let go on is the one that types
+  const keyAt = (x, y) => {
+    const element = document.elementFromPoint(x, y)?.closest?.('[data-key]');
+    return element && panelRef.current?.contains(element) ? element : null;
+  };
 
-  const keyProps = (onPress) => ({ type: 'button', tabIndex: -1, onPointerDown: keep, onClick: onPress });
+  /** Moves the "finger is on this key" state, starting or stopping backspace repeat as it goes */
+  const setActiveKey = (element) => {
+    if (element === activeKeyRef.current) return;
+    activeKeyRef.current = element;
+    stopRepeat();
+    if (!element) {
+      setDownKey(null);
+      return;
+    }
+    const id = element.dataset.key;
+    if (id === 'backspace') startBackspace();
+    // Measured from the panel, because its blur makes it the anchor for anything positioned inside it
+    const box = element.getBoundingClientRect();
+    const panel = panelRef.current.getBoundingClientRect();
+    setDownKey({ id, preview: element.dataset.preview ?? '', left: box.left - panel.left + box.width / 2, top: box.top - panel.top });
+  };
+
+  // One set of handlers on the whole panel. Keys type when the finger lifts, on whichever key it is
+  // over, so a slightly wrong touch can be slid onto the right key before letting go.
+  const onPanelDown = (event) => {
+    event.preventDefault(); // keeps focus (and the caret) in the field
+    isDownRef.current = true;
+    panelRef.current?.setPointerCapture?.(event.pointerId);
+    setActiveKey(keyAt(event.clientX, event.clientY));
+  };
+  const onPanelMove = (event) => {
+    if (isDownRef.current) setActiveKey(keyAt(event.clientX, event.clientY));
+  };
+  const onPanelUp = () => {
+    const element = activeKeyRef.current;
+    isDownRef.current = false;
+    if (element && element.dataset.key !== 'backspace') actionsRef.current[element.dataset.key]?.();
+    setActiveKey(null);
+  };
+  const onPanelCancel = () => {
+    isDownRef.current = false;
+    setActiveKey(null);
+  };
+
+  /** Props for one key. The action is registered by id and run from the panel handlers above. */
+  const keyProps = (id, onPress, preview = '') => {
+    actionsRef.current[id] = onPress;
+    return {
+      type: 'button',
+      tabIndex: -1,
+      'data-key': id,
+      'data-preview': preview,
+      // Real keyboard or assistive tech activation (a pointer press has detail > 0 and is handled above)
+      onClick: (event) => {
+        if (event.detail === 0) onPress();
+      },
+    };
+  };
+  const isDown = (id) => (downKey?.id === id ? 'is-down' : '');
+
+  const backspaceKey = (
+    <button type="button" tabIndex={-1} data-key="backspace" className={`vk-key vk-wide ${isDown('backspace')}`} aria-label="Delete">
+      <Icon name="backspace" />
+    </button>
+  );
+
+  const popLeft = downKey ? Math.min(Math.max(downKey.left, 34), window.innerWidth - 34) : 0;
 
   return createPortal(
-    <div className="vk" ref={panelRef} role="group" aria-label="Keyboard" onPointerDown={keep} onMouseDown={keep}>
+    <div
+      className="vk"
+      ref={panelRef}
+      role="group"
+      aria-label="Keyboard"
+      onPointerDown={onPanelDown}
+      onPointerMove={onPanelMove}
+      onPointerUp={onPanelUp}
+      onPointerCancel={onPanelCancel}
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      {downKey?.preview && (
+        <div className="vk-pop" style={{ left: popLeft, top: downKey.top }} aria-hidden="true">
+          {downKey.preview}
+        </div>
+      )}
       {rows.map((row, rowIndex) => (
         <div key={rowIndex} className={`vk-row vk-row-${rowIndex} ${isEmoji ? 'vk-emoji-row' : ''}`}>
           {rowIndex === 2 && !isEmoji && (
-            <button {...keyProps(layer === 'letters' ? () => setIsShifted((on) => !on) : () => setLayer(layer === 'numbers' ? 'symbols' : 'numbers'))} className={`vk-key vk-wide ${layer === 'letters' && isShifted ? 'is-on' : ''}`} aria-label={layer === 'letters' ? 'Shift' : layer === 'numbers' ? 'More symbols' : 'Numbers'} aria-pressed={layer === 'letters' ? isShifted : undefined}>
+            <button
+              {...keyProps('shift', layer === 'letters' ? () => setIsShifted((on) => !on) : () => setLayer(layer === 'numbers' ? 'symbols' : 'numbers'))}
+              className={`vk-key vk-wide ${layer === 'letters' && isShifted ? 'is-on' : ''} ${isDown('shift')}`}
+              aria-label={layer === 'letters' ? 'Shift' : layer === 'numbers' ? 'More symbols' : 'Numbers'}
+              aria-pressed={layer === 'letters' ? isShifted : undefined}
+            >
               {layer === 'letters' ? <Icon name="shift" /> : layer === 'numbers' ? '#+=' : '123'}
             </button>
           )}
           {row.map((character) => (
-            <button key={character} {...keyProps(() => typeKey(character))} className="vk-key">
+            <button key={character} {...keyProps(`char:${character}`, () => typeKey(character), shownCharacter(character))} className={`vk-key ${isDown(`char:${character}`)}`}>
               {shownCharacter(character)}
             </button>
           ))}
-          {rowIndex === 2 && !isEmoji && (
-            <button
-              type="button"
-              tabIndex={-1}
-              className="vk-key vk-wide"
-              aria-label="Delete"
-              onPointerDown={(event) => {
-                event.preventDefault();
-                startBackspace();
-              }}
-              onPointerUp={stopRepeat}
-              onPointerLeave={stopRepeat}
-              onPointerCancel={stopRepeat}
-            >
-              <Icon name="backspace" />
-            </button>
-          )}
+          {rowIndex === 2 && !isEmoji && backspaceKey}
         </div>
       ))}
       <div className="vk-row vk-row-bottom">
-        <button {...keyProps(() => setLayer(layer === 'letters' ? 'numbers' : 'letters'))} className="vk-key vk-wide" aria-label={layer === 'letters' ? 'Numbers' : 'Letters'}>
+        <button {...keyProps('layer', () => setLayer(layer === 'letters' ? 'numbers' : 'letters'))} className={`vk-key vk-wide ${isDown('layer')}`} aria-label={layer === 'letters' ? 'Numbers' : 'Letters'}>
           {layer === 'letters' ? '123' : 'ABC'}
         </button>
         {!isEmoji && (
-          <button {...keyProps(() => setLayer('emoji'))} className="vk-key vk-wide vk-emoji-key" aria-label="Emoji">
+          <button {...keyProps('emoji', () => setLayer('emoji'))} className={`vk-key vk-wide vk-emoji-key ${isDown('emoji')}`} aria-label="Emoji">
             😊
           </button>
         )}
-        <button {...keyProps(() => typeKey(' '))} className="vk-key vk-space" aria-label="Space">
+        <button {...keyProps('space', () => typeKey(' '))} className={`vk-key vk-space ${isDown('space')}`} aria-label="Space">
           space
         </button>
-        {isEmoji && (
-          <button
-            type="button"
-            tabIndex={-1}
-            className="vk-key vk-wide"
-            aria-label="Delete"
-            onPointerDown={(event) => {
-              event.preventDefault();
-              startBackspace();
-            }}
-            onPointerUp={stopRepeat}
-            onPointerLeave={stopRepeat}
-            onPointerCancel={stopRepeat}
-          >
-            <Icon name="backspace" />
-          </button>
-        )}
-        <button {...keyProps(pressEnter)} className="vk-key vk-wide vk-enter">
+        {isEmoji && backspaceKey}
+        <button {...keyProps('enter', pressEnter)} className={`vk-key vk-wide vk-enter ${isDown('enter')}`}>
           {enterLabel}
         </button>
       </div>
