@@ -7,7 +7,6 @@ import { SKIES } from '../hooks/useSky.js';
 import { DEFAULT_ICON, LIST_COLORS, LIST_ICONS } from '../utils/lists.js';
 import { MAX_TITLE_LENGTH } from '../utils/reminders.js';
 
-const MAX_LIST_NAME = 40;
 
 /** Make a new list, or rename, recolour and re-icon an existing one. */
 export function ListFormSheet({ list, onSave, onClose }) {
@@ -34,7 +33,6 @@ export function ListFormSheet({ list, onSave, onClose }) {
           <input
             className="title-input"
             value={name}
-            maxLength={MAX_LIST_NAME}
             onChange={(event) => setName(event.target.value)}
             placeholder="List name"
             aria-label="List name"

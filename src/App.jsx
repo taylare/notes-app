@@ -77,7 +77,7 @@ function readBackup(text) {
     .filter((list) => typeof list?.id === 'string' && typeof list?.name === 'string')
     .map((list) => ({
       id: list.id,
-      name: list.name.slice(0, 40),
+      name: list.name,
       color: colorKeys.includes(list.color) ? list.color : colorKeys[0],
       icon: LIST_ICONS.includes(list.icon) ? list.icon : DEFAULT_ICON,
       createdAt: Number(list.createdAt) || Date.now(),

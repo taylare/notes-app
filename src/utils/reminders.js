@@ -5,7 +5,7 @@ import { createId } from './ids.js';
 import { dayLabelOf, dueMoment, nextOccurrence, todayKey } from './dates.js';
 import { DEFAULT_LIST, isSmartScope, isTagScope, tagOf } from './lists.js';
 
-export const MAX_TITLE_LENGTH = 200;
+export const MAX_TITLE_LENGTH = 2000; // a safety net only, long titles simply wrap
 
 /** A fresh reminder with every field filled in, so the rest of the app never checks for missing ones. */
 export function buildReminder(fields = {}) {

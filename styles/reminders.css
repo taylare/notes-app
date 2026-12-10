@@ -35,9 +35,8 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .list-heading .list-sprite {
@@ -173,10 +172,9 @@
 .list-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-weight: 900;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .list-row-count {
